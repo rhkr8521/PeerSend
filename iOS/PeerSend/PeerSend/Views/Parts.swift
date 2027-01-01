@@ -183,6 +183,7 @@ struct Field: View {
     var hint = ""
     var secret = false
     @ScaledMetric private var size: CGFloat = 16
+    @FocusState private var focused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -191,13 +192,17 @@ struct Field: View {
                 let prompt = Text(verbatim: hint).foregroundColor(Tint.sub)
                 if secret { SecureField(label, text: $value, prompt: prompt) } else { TextField(label, text: $value, prompt: prompt) }
             }
+            .focused($focused)
+            .accessibilityLabel(label)
             .font(.system(size: size))
             .foregroundColor(Tint.ink)
             .tint(Tint.blue)
             .autocorrectionDisabled()
             .padding(.horizontal, 14)
             .frame(minHeight: 50)
-            .bordered(Tint.background, radius: 12)
+            .bordered(Tint.background, focused ? Tint.blue : Tint.line, width: focused ? 2 : 1, radius: 12)
+            .contentShape(Rectangle())
+            .onTapGesture { focused = true }
         }
     }
 }
