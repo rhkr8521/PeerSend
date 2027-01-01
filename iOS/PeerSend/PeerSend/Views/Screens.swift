@@ -146,7 +146,7 @@ private struct SendScreen: View {
                 Chosen(state: state, actions: actions, edit: editFiles)
                 if !far {
                     Action(peer.map { t.sendTo($0.name) } ?? (state.files.isEmpty ? t.send : t.pickPeer), wide: true) { peer.map(actions.send(to:)) }
-                        .disabled(peer == nil || state.files.isEmpty)
+                        .disabled(peer == nil || state.files.isEmpty || state.adding)
                 }
             }
         }
@@ -318,7 +318,7 @@ private struct Far: View {
                     focused = false
                     if state.files.isEmpty { addFiles() } else { actions.send(code: code) }
                 }
-                .disabled(code.count != 6)
+                .disabled(code.count != 6 || state.adding)
             }
         }
         .card(20)

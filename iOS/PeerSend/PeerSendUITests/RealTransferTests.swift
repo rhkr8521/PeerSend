@@ -23,6 +23,7 @@ final class RealTransferTests: XCTestCase {
     private func press(_ name: String, line: UInt = #line) throws {
         let button = app.buttons[name].firstMatch
         try wait(button, line: line)
+        for _ in 0..<40 where !button.isEnabled { Thread.sleep(forTimeInterval: 0.5) } // 사진을 추가하는 동안에는 보낼 수 없다
         button.tap()
     }
 

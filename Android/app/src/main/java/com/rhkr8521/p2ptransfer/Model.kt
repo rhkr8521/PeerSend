@@ -168,15 +168,19 @@ class Model(private val app: App) : DefaultLifecycleObserver {
 
     // ===== 보내기 =====
 
+    private var adding = 0
+
     fun add(uris: List<Uri>) {
         if (uris.isEmpty()) return
+        adding++
         _state.update { it.copy(adding = true, notice = null) }
         scope.launch {
             val known = _state.value.files.map { it.id }.toSet()
             val added = withContext(Dispatchers.IO) { uris.distinct().filter { it.toString() !in known }.take(MAX_FILES + 1).map(files::outgoing) }
             val list = _state.value.files + added.filterNotNull()
+            adding--
             val problem = if (list.size > MAX_FILES) "files" else if (null in added) "file" else null
-            _state.update { it.copy(adding = false, files = list.take(MAX_FILES), notice = problem?.let { reason -> Finished(true, "", reason, 0) }) }
+            _state.update { it.copy(adding = adding > 0, files = list.take(MAX_FILES), notice = problem?.let { reason -> Finished(true, "", reason, 0) }) }
         }
     }
 

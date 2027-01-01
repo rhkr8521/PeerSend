@@ -69,6 +69,7 @@ final class Model: ObservableObject, Actions {
     private var visible = true
     private var sending: [Outgoing] = []
     private var target: Peer?
+    private var adding = 0
     private var background = UIBackgroundTaskIdentifier.invalid
     private var leaving: Task<Void, Never>?
     private var watching: [AnyCancellable] = []
@@ -203,6 +204,7 @@ final class Model: ObservableObject, Actions {
 
     private func add(_ count: Int, _ load: @escaping (Int) async -> Outgoing?) {
         guard count > 0 else { return }
+        adding += 1
         state.adding = true
         state.notice = nil
         Task {
@@ -219,7 +221,8 @@ final class Model: ObservableObject, Actions {
                 if state.files.contains(where: { $0.id == file.id }) { continue }
                 state.files.append(file)
             }
-            state.adding = false
+            adding -= 1
+            state.adding = adding > 0
             if let problem { state.notice = Finished(sending: true, peer: "", error: problem, count: 0) }
         }
     }

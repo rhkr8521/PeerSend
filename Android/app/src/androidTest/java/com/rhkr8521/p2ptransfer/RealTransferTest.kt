@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Intent
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
+import android.net.Uri
 import android.provider.MediaStore
 import android.util.Log
 import androidx.compose.ui.semantics.Role
@@ -30,6 +31,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
+import java.io.InputStream
+import java.io.OutputStream
+import java.security.DigestInputStream
 import java.security.MessageDigest
 
 /** 진짜 기기에서 앱을 눌러 보며 PC와 주고받는다. tests/android_device.py가 PC 쪽을 맡아 실행한다. */
@@ -46,15 +50,25 @@ class RealTransferTest {
     private fun wait(text: String, limit: Long = 40_000) = compose.waitUntilAtLeastOneExists(hasText(text), limit)
     private fun tab(text: String) = compose.onNode(hasText(text) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
     private fun press(text: String) = compose.onNodeWithText(text).performClick()
-    private fun digest(data: ByteArray) = MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
 
-    private fun share(name: String, body: ByteArray) {
+    /** 메모리가 적은 기기에서도 시험할 수 있게 조금씩 읽는다. */
+    private fun digest(input: InputStream) = MessageDigest.getInstance("SHA-256").let { hash ->
+        input.use { DigestInputStream(it, hash).copyTo(object : OutputStream() {
+            override fun write(byte: Int) = Unit
+            override fun write(data: ByteArray, from: Int, size: Int) = Unit
+        }) }
+        hash.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    private fun share(name: String, size: Int): Uri {
         val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, name) })!!
-        resolver.openOutputStream(uri)!!.use { it.write(body) }
+        resolver.openOutputStream(uri)!!.buffered().use { out -> repeat(size) { out.write(it * 7) } }
         compose.activity.runOnUiThread {
             compose.activity.startActivity(Intent(compose.activity, MainActivity::class.java).setAction(Intent.ACTION_SEND).setType("*/*").putExtra(Intent.EXTRA_STREAM, uri))
         }
         compose.waitUntilAtLeastOneExists(hasText(name.substringBefore('.'), substring = true), 20_000)
+        compose.waitUntil(20_000) { !state.adding }
+        return uri
     }
 
     @Test
@@ -81,14 +95,14 @@ class RealTransferTest {
             compose.waitUntil(20_000) { state.received.size == if (way == "tunnel") 1 else 2 }
             val file = state.received.first()
             tab(t.send) // 알리고 나면 다음 요청이 와서 화면을 가린다
-            tell("saved $way ${file.sender} ${digest(resolver.openInputStream(android.net.Uri.parse(file.uri))!!.readBytes())}")
+            tell("saved $way ${file.sender} ${digest(resolver.openInputStream(Uri.parse(file.uri))!!)}")
         }
 
-        share("from-phone.bin", ByteArray(20_000_003) { (it * 7).toByte() })
+        val sent = share("from-phone.bin", 20_000_003)
         compose.onNodeWithContentDescription(t.peerCode).performTextInput(code!!)
         press(t.connect)
         wait(t.sent("시험 PC", 1), 90_000)
-        tell("sent ${digest(ByteArray(20_000_003) { (it * 7).toByte() })}")
+        tell("sent ${digest(resolver.openInputStream(sent)!!)}")
     }
 
     /** 같은 네트워크의 기기가 목록에 나타나고, 골라서 보낼 수 있다. */
@@ -117,7 +131,7 @@ class RealTransferTest {
             override fun onServiceUnregistered(info: NsdServiceInfo) = Unit
             override fun onUnregistrationFailed(info: NsdServiceInfo, error: Int) = Unit
         })
-        share("nearby.bin", ByteArray(5_000_000))
+        share("nearby.bin", 5_000_000)
         wait("옆방 PC")
         press("옆방 PC")
         press(t.sendTo("옆방 PC"))

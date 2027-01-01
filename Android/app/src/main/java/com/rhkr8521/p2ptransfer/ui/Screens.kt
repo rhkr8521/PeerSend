@@ -205,7 +205,7 @@ private fun SendScreen(state: State, actions: Actions, far: Boolean, setFar: (Bo
         }
         Picked(state, actions, show)
         if (!far) {
-            val ready = peer != null && state.files.isNotEmpty()
+            val ready = peer != null && state.files.isNotEmpty() && !state.adding
             Action(if (peer == null && state.files.isNotEmpty()) t.pickPeer else peer?.let { t.sendTo(it.name) } ?: t.send, Modifier.fillMaxWidth(), enabled = ready, tall = true) { peer?.let(actions::send) }
         }
     }
@@ -318,7 +318,7 @@ private fun Far(state: State, actions: Actions, addFiles: () -> Unit) {
                 }
             }
         }
-        Action(t.connect, Modifier.align(Alignment.End), enabled = code.length == 6) {
+        Action(t.connect, Modifier.align(Alignment.End), enabled = code.length == 6 && !state.adding) {
             focus.clearFocus()
             if (state.files.isEmpty()) addFiles() else actions.send(code)
         }
