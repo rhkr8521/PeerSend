@@ -31,3 +31,4 @@ xcuserdata/
 *.xcuserstate
 web/.env.example
 Android/app/release/
+/iOS/.build/

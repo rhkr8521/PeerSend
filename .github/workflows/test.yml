@@ -90,6 +90,7 @@ jobs:
           echo "PEERSEND_TUNNEL_BIN=$PWD/tunnel-package/usr/bin/peersend-tunnel" >>"$GITHUB_ENV"
           echo "PEERSEND_PYTHON=$(which python)" >>"$GITHUB_ENV"
           echo "JAVA_HOME=$JAVA_HOME_21_X64" >>"$GITHUB_ENV"
+          echo "$ANDROID_HOME/platform-tools" >>"$GITHUB_PATH"
           echo "KERNEL==\"kvm\", GROUP=\"kvm\", MODE=\"0666\", OPTIONS+=\"static_node=kvm\"" | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Start a phone
@@ -112,7 +113,28 @@ jobs:
           for scale in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $scale 0; done
           adb install -r Android/app/build/outputs/apk/debug/app-debug.apk
           adb install -r Android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-          PATH="$PATH:$ANDROID_HOME/platform-tools" python tests/android_device.py
+          python tests/android_device.py
+
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: tunnel/go.mod
+          cache-dependency-path: tunnel/go.sum
+      - name: Computer side of the tests
+        run: |
+          pip install -r tests/requirements.txt
+          go build -C tunnel -o "$RUNNER_TEMP/peersend-tunnel" .
+          echo "PEERSEND_TUNNEL_BIN=$RUNNER_TEMP/peersend-tunnel" >>"$GITHUB_ENV"
+          echo "PEERSEND_PYTHON=$(which python)" >>"$GITHUB_ENV"
+      - name: Protocol and transfers
+        run: swift test --package-path iOS
 
   web:
     runs-on: ubuntu-24.04

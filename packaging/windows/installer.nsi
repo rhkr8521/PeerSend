@@ -150,7 +150,7 @@ Section
   !insertmacro RemoveOld
   RMDir /r "$INSTDIR\_internal"
   SetOutPath "$INSTDIR"
-  File /r "${SOURCE}/*"
+  File /r "${SOURCE}\*"
   WriteUninstaller "$INSTDIR\uninstall.exe"
   CreateShortcut "$SMPROGRAMS\PeerSend.lnk" "$INSTDIR\PeerSend.exe"
   ${If} $R0 == 1
