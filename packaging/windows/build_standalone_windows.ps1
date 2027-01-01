@@ -123,14 +123,16 @@ Push-Location $RootDir
 try {
     $appVersion = Get-PeerSendVersion -VersionFile $VersionPath
 
-    if (-not (Test-Path (Join-Path $RootDir "web\dist\index.html"))) {
-        Push-Location (Join-Path $RootDir "web")
-        try {
-            npm run build
-        }
-        finally {
-            Pop-Location
-        }
+    # Always rebuild the screen so that an old one is never packaged
+    Push-Location (Join-Path $RootDir "web")
+    try {
+        npm ci --no-fund
+        if ($LASTEXITCODE) { throw "npm ci failed" }
+        npm run build
+        if ($LASTEXITCODE) { throw "npm run build failed" }
+    }
+    finally {
+        Pop-Location
     }
 
     Remove-Item $BuildDir, $DistDir -Recurse -Force -ErrorAction SilentlyContinue
@@ -148,6 +150,7 @@ try {
         --distpath $DistDir `
         --workpath $BuildDir `
         $SpecPath
+    if ($LASTEXITCODE) { throw "pyinstaller failed" }
 
     Write-Host "Created standalone Windows app:"
     Write-Host "  $AppDir"
@@ -157,6 +160,7 @@ try {
         Write-Host "Using Inno Setup compiler:"
         Write-Host "  $isccPath"
         & $isccPath "/DSourceRoot=$AppDir" "/DOutputDir=$OutputDir" "/DAppVersion=$appVersion" $InstallerScript
+        if ($LASTEXITCODE) { throw "Inno Setup failed" }
         Write-Host "Created Windows installer in:"
         Write-Host "  $OutputDir"
     }

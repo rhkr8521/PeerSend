@@ -25,7 +25,7 @@ CHUNK = 256 * 1024
 MAX_FILES = 1000
 MAX_SIZE = 1 << 50
 JSON, DATA = 1, 2
-SYSTEMS = ("windows", "macos", "linux", "android", "ios")
+SYSTEMS = ("windows", "macos", "linux", "android", "ios", "ipados")
 DECLINES = ("declined", "busy", "space", "timeout")
 
 
@@ -227,6 +227,10 @@ def clean_filename(value: Any) -> str:
     return f"{stem}.{suffix}" if suffix else stem
 
 
+def known_system(value: Any) -> str:
+    return value if isinstance(value, str) and value in SYSTEMS else ""
+
+
 def parse_offer(message: dict[str, Any]) -> dict[str, Any]:
     files = message.get("files")
     if message.get("t") != "offer" or not isinstance(files, list) or not 0 < len(files) <= MAX_FILES:
@@ -240,8 +244,7 @@ def parse_offer(message: dict[str, Any]) -> dict[str, Any]:
     total = sum(item["size"] for item in clean)
     if total > MAX_SIZE:
         raise ProtocolError("bad file size")
-    system = message.get("os")
-    return {"name": clean_label(message.get("name")) or "?", "os": system if system in SYSTEMS else "", "files": clean, "total": total}
+    return {"name": clean_label(message.get("name")) or "?", "os": known_system(message.get("os")), "files": clean, "total": total}
 
 
 def decline_reason(message: dict[str, Any]) -> Optional[str]:

@@ -1,4 +1,4 @@
-"""화면과 엔진을 잇는 웹 API. 이 PC의 브라우저만, 정해진 주소의 화면만 쓸 수 있다."""
+"""화면과 엔진을 잇는 웹 API. 이 PC의 브라우저로 연, 프로그램에 든 화면만 쓸 수 있다."""
 from __future__ import annotations
 
 import asyncio
@@ -9,21 +9,18 @@ import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Callable, Optional
-from urllib.parse import unquote
 
 from fastapi import Depends, FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import dialogs
+from . import dialogs, update
 from .engine import Engine, Failure
 from .version import ENGINE_VERSION
 
-PUBLIC_UI = "https://send.peersend.kro.kr"
 IDLE_EXIT = float(os.getenv("PEERSEND_IDLE_EXIT_SECONDS", "15"))  # 화면이 모두 닫히고 나서
 FIRST_EXIT = 180.0  # 켰는데 아무 화면도 열리지 않을 때
 CONTENT_POLICY = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
@@ -110,22 +107,18 @@ def create_app(port: int = 8765, engine: Optional[Engine] = None, exit_when_idle
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         await engine.start()
-        idle = asyncio.create_task(watch_idle())
+        idle, updates = asyncio.create_task(watch_idle()), asyncio.create_task(update.watch(engine.set_latest))
         try:
             yield
         finally:
             idle.cancel()
+            updates.cancel()
             await engine.stop()
 
     own = {f"127.0.0.1:{port}", f"localhost:{port}"}
-    origins = {PUBLIC_UI, *(f"http://{host}" for host in own)}
-    if development := os.getenv("PEERSEND_DEV_ORIGIN"):
-        origins.add(development)
 
     app = FastAPI(title="PeerSend", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
-    app.add_middleware(CORSMiddleware, allow_origins=sorted(origins), allow_methods=["GET", "POST", "PUT", "DELETE"],
-                       allow_headers=["Content-Type", "X-PeerSend-Token"], allow_private_network=True)
-    app.add_middleware(Guard, hosts=own, origins=origins)
+    app.add_middleware(Guard, hosts=own, origins={f"http://{host}" for host in own})
 
     @app.exception_handler(Failure)
     async def failed(_: Request, error: Failure) -> JSONResponse:
@@ -169,13 +162,17 @@ def create_app(port: int = 8765, engine: Optional[Engine] = None, exit_when_idle
         for path in await asyncio.to_thread(dialogs.choose, engine.settings.save_path, False):
             engine.set_save_path(path)
 
+    @app.post("/api/folder/open", dependencies=[api])
+    async def open_folder() -> None:
+        await asyncio.to_thread(dialogs.reveal, engine.settings.save_path)
+
     @app.post("/api/files", dependencies=[api])
     async def choose_files() -> None:
         engine.add_paths(await asyncio.to_thread(dialogs.choose, str(Path.home()), True))
 
     @app.put("/api/files", dependencies=[api])
     async def upload(request: Request) -> None:
-        await engine.add_upload(unquote(request.query_params.get("name", "")), request.stream())
+        await engine.add_upload(request.query_params.get("name", ""), request.stream())
 
     @app.delete("/api/files", dependencies=[api])
     async def clear() -> None:

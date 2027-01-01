@@ -6,12 +6,12 @@ Send files straight between computers and phones. No account, no cloud storage, 
 - **Far away:** enter the six-digit code shown on the other device.
 - **Private:** everything is end-to-end encrypted. Both screens show the same four-digit number, and nothing is saved until the receiver accepts.
 
-[Homepage](https://www.peersend.kro.kr) · [Web UI](https://send.peersend.kro.kr) · [Android](https://play.google.com/store/apps/details?id=com.rhkr8521.p2ptransfer)
+[Homepage](https://www.peersend.kro.kr) · [Open or download](https://send.peersend.kro.kr) · [Android](https://play.google.com/store/apps/details?id=com.rhkr8521.p2ptransfer)
 
 | Folder | What it is |
 |---|---|
 | `engine/`, `run_desktop_web.py` | Program for Windows, macOS and Linux |
-| `web/` | Its screen |
+| `web/` | Its screen. The program serves it on `127.0.0.1`; the website only opens or downloads the program |
 | `Android/`, `iOS/` | Mobile apps |
 | `tunnel/` | `peersend-tunnel`, the server that connects devices on different networks |
 | `homepage/` | Homepage |
@@ -40,6 +40,15 @@ pip install -r tests/requirements.txt
 (cd tunnel && go build -o ../dist/peersend-tunnel . && go test ./...)
 PEERSEND_TUNNEL_BIN=$PWD/dist/peersend-tunnel python -m pytest -n 4
 ```
+
+To run the program from source, build the screen first:
+
+```bash
+(cd web && npm ci && npm run build)
+python run_desktop_web.py
+```
+
+`packaging/windows`, `packaging/macos` and `packaging/linux` build the installable programs. Every pull request builds them and starts them once with `tests/smoke_program.py`.
 
 Pushing a tag such as `tunnel-v2.0.0` tests the tunnel server, publishes it to the APT repository on GitHub Pages and installs it from there once to check. It needs the repository secret `APT_GPG_PRIVATE_KEY`.
 

@@ -25,6 +25,13 @@ OutputBaseFilename=PeerSend-Setup
 Compression=lzma
 SolidCompression=yes
 ArchitecturesInstallIn64BitMode=x64
+; 켜져 있으면 닫고 바꾼다
+CloseApplications=force
+RestartApplications=no
+
+[InstallDelete]
+; 옛 버전의 라이브러리와 화면이 남지 않게 한다
+Type: filesandordirs; Name: "{app}\_internal"
 
 [Files]
 Source: "{#SourceRoot}\PeerSend.exe"; DestDir: "{app}"; Flags: ignoreversion

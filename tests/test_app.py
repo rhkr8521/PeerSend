@@ -12,6 +12,28 @@ from engine import dialogs
 
 
 @pytest.fixture
+def aiohttp_reply():
+    from contextlib import asynccontextmanager
+
+    from aiohttp import web
+
+    @asynccontextmanager
+    async def serve(body):
+        async def handler(_):
+            return web.Response(text=body)
+
+        app, port = web.Application(), free_port()
+        app.router.add_get("/version.json", handler)
+        runner = web.AppRunner(app)
+        await runner.setup()
+        await web.TCPSite(runner, "127.0.0.1", port).start()
+        yield f"http://127.0.0.1:{port}/version.json"
+        await runner.cleanup()
+
+    return serve
+
+
+@pytest.fixture
 async def site(make, tmp_path, monkeypatch):
     web = tmp_path / "web" / "dist"
     web.mkdir(parents=True)
@@ -19,6 +41,7 @@ async def site(make, tmp_path, monkeypatch):
     (web / "app.js").write_text("1")
     (tmp_path / "secret.txt").write_text("TOP SECRET")
     monkeypatch.setattr(app_module, "web_folder", lambda: web)
+    monkeypatch.setattr(app_module.update, "URL", "http://127.0.0.1:1/version.json")  # 시험이 인터넷에 묻지 않게
     engine, port, stopped = await make("PC"), free_port(), []
     app = app_module.create_app(port, engine=engine, exit_when_idle=lambda: stopped.append(time.monotonic()))
     engine.start = lambda: asyncio.sleep(0)  # make가 이미 켰다
@@ -56,17 +79,29 @@ async def test_other_websites_are_refused(site):
         assert reply.status == 403
 
 
-async def test_the_public_page_is_allowed(site):
-    headers = {"Origin": app_module.PUBLIC_UI, "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "x-peersend-token", "Access-Control-Request-Private-Network": "true"}
-    async with site.client.options("/api/send", headers=headers) as reply:
-        assert reply.status == 200 and reply.headers["Access-Control-Allow-Origin"] == app_module.PUBLIC_UI
-        assert reply.headers["Access-Control-Allow-Private-Network"] == "true"
-    async with site.client.post("/api/token", headers={"Origin": app_module.PUBLIC_UI}) as reply:
-        assert reply.status == 200
+async def test_no_website_can_control_the_engine(site):
+    for origin in ("https://send.peersend.kro.kr", "https://www.peersend.kro.kr"):
+        for method in ("OPTIONS", "POST", "GET"):
+            async with site.client.request(method, "/api/token", headers={"Origin": origin, "Access-Control-Request-Method": "POST"}) as reply:
+                assert reply.status == 403 and "Access-Control-Allow-Origin" not in reply.headers
+
+
+async def test_new_version_is_shown(site, aiohttp_reply):
+    from engine import update
+
+    assert [update.newer(value, "2.0.9") for value in ("2.0.10", "2.0.9", "1.9.9", "3.0.0", "9", "<b>", None, "2.0.10\n")] == ["2.0.10", "", "", "3.0.0", "", "", "", ""]
+    for body, shown in (('{"version": "99.0.0"}', "99.0.0"), ('{"version": "1.0.0"}', ""), ("[]", ""), ("oops", "")):
+        site.engine.latest = ""
+        async with aiohttp_reply(body) as url:
+            update.URL = url
+            task = asyncio.create_task(update.watch(site.engine.set_latest))
+            await asyncio.sleep(0.3)
+            task.cancel()
+        assert site.engine.state()["latest"] == shown
 
 
 async def test_everything_needs_the_token(site):
-    for method, path in (("get", "state"), ("post", "refresh"), ("post", "name"), ("post", "remote"), ("post", "folder"), ("post", "files"), ("put", "files"), ("delete", "files"),
+    for method, path in (("get", "state"), ("post", "refresh"), ("post", "name"), ("post", "remote"), ("post", "folder"), ("post", "folder/open"), ("post", "files"), ("put", "files"), ("delete", "files"),
                          ("delete", "files/x"), ("post", "send"), ("post", "answer"), ("post", "cancel")):
         for headers in (site.origin, {**site.origin, "X-PeerSend-Token": "wrong"}):
             async with site.client.request(method, f"/api/{path}", headers=headers) as reply:
@@ -88,12 +123,12 @@ async def test_whole_flow_over_the_api(site, make, tmp_path):
     async with site.client.ws_connect("/api/events", headers=site.origin) as ws:
         await ws.send_json({"token": site.token})
         assert (await ws.receive_json(timeout=3))["state"]["name"] == "PC"
-        for name in ("%EC%82%AC%EC%A7%84.jpg", "../../evil.sh"):
+        for name in ("사진 100%25.jpg", "../../evil.sh"):
             async with site.client.put("/api/files", params={"name": name}, data=b"12345", headers=site.auth) as reply:
                 assert reply.status == 200
         async with site.client.get("/api/state", headers=site.auth) as reply:
             files = (await reply.json())["files"]
-        assert [(file["name"], file["size"]) for file in files] == [("사진.jpg", 5), ("evil.sh", 5)]
+        assert [(file["name"], file["size"]) for file in files] == [("사진 100%25.jpg", 5), ("evil.sh", 5)]
         assert "path" not in files[0]
         async with site.client.delete(f"/api/files/{files[1]['id']}", headers=site.auth) as reply:
             assert reply.status == 200
@@ -106,7 +141,7 @@ async def test_whole_flow_over_the_api(site, make, tmp_path):
             pass
         assert event == {"type": "finished", "direction": "send", "peer": "phone", "error": "", "count": 1}
         assert (await ws.receive_json(timeout=3))["state"]["files"] == []
-    assert (tmp_path / "phone" / "사진.jpg").read_bytes() == b"12345"
+    assert (tmp_path / "phone" / "사진 100%25.jpg").read_bytes() == b"12345"
 
 
 async def test_events_need_the_token(site):

@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, AsyncIterator, Awaitable, Callable, Optional
 
 from . import discovery, tunnel
-from .protocol import (CHUNK, DATA, JSON, MAX_FILES, ProtocolError, SecureChannel, Stream, TcpStream, clean_filename, clean_label, decline_reason,
+from .protocol import (CHUNK, DATA, JSON, MAX_FILES, ProtocolError, SecureChannel, Stream, TcpStream, clean_filename, clean_label, decline_reason, known_system,
                        parse_json, parse_offer, start_receiver, start_sender)
 from .settings import PUBLIC_SERVER, Settings, clean_server, detect_language, system_name
 from .storage import Part, remove_leftovers
@@ -81,6 +81,7 @@ class Engine:
         self.settings = settings or Settings().load()
         self.language = detect_language()
         self.listening = port
+        self.latest = ""  # 새 버전이 나왔으면 그 번호
         self.request: Optional[dict[str, Any]] = None
         self.transfer: Optional[dict[str, Any]] = None
         self.files: list[dict[str, Any]] = []
@@ -140,7 +141,7 @@ class Engine:
     def state(self) -> dict[str, Any]:
         peers = sorted(self.discovery.peers.items(), key=lambda item: (item[1]["name"].lower(), item[0])) if self.discovery else []
         return {
-            "version": ENGINE_VERSION, "language": self.language, "name": self.settings.name, "os": system_name(),
+            "version": ENGINE_VERSION, "latest": self.latest, "language": self.language, "name": self.settings.name, "os": system_name(),
             "address": next(iter(self.discovery.addresses), "") if self.discovery else "", "savePath": self.settings.save_path,
             "peers": [{"id": key, "name": peer["name"], "os": peer["os"], "address": peer["addresses"][0]} for key, peer in peers],
             "remote": {
@@ -202,6 +203,11 @@ class Engine:
             await asyncio.to_thread(self.settings.save_key, key.strip()[:200])
         self.settings.save()
         await self._restart_tunnel()
+
+    def set_latest(self, version: str) -> None:
+        if version != self.latest:
+            self.latest = version
+            self.changed()
 
     def refresh(self) -> None:
         if self.discovery:
@@ -274,8 +280,8 @@ class Engine:
         self._publish({"type": "finished", "direction": direction, "peer": peer, "error": error, "count": count})
         self.changed()
 
-    def _begin(self, direction: str, peer: str, phase: str, files: int, total: int) -> dict[str, Any]:
-        self.transfer = {"id": secrets.token_hex(8), "direction": direction, "peer": peer, "pin": "", "phase": phase,
+    def _begin(self, direction: str, peer: str, system: str, phase: str, files: int, total: int) -> dict[str, Any]:
+        self.transfer = {"id": secrets.token_hex(8), "direction": direction, "peer": peer, "os": system, "pin": "", "phase": phase,
                          "count": files, "index": 0, "file": "", "done": 0, "total": total, "speed": 0, "remaining": None}
         self.changed()
         return self.transfer
@@ -310,13 +316,13 @@ class Engine:
                 raise Failure("not_found")
             if self.tunnel and self.tunnel.code == code:
                 raise Failure("own_code")
-            name, connect = f"{code[:3]} {code[3:]}", self._connect_remote(code)
+            name, system, connect = f"{code[:3]} {code[3:]}", "", self._connect_remote(code)
         else:
             target = self.discovery.peers.get(peer) if self.discovery else None
             if not target:
                 raise Failure("gone")
-            name, connect = target["name"], self._connect_near(peer, target)
-        state = self._begin("send", name, "connecting", len(files), sum(file["size"] for file in files))
+            name, system, connect = target["name"], target["os"], self._connect_near(peer, target)
+        state = self._begin("send", name, system, "connecting", len(files), sum(file["size"] for file in files))
         self._job = asyncio.create_task(self._send(state, connect, files))
 
     async def _connect_near(self, peer: str, target: dict[str, Any]) -> Stream:
@@ -353,7 +359,8 @@ class Engine:
                 first = await channel.receive_json()
             if first.get("t") != "accept":
                 raise Failure(decline_reason(first) if first.get("t") == "decline" else "cancelled_by_peer")
-            state["phase"] = "moving"
+            # 코드로 연결하면 상대가 수락한 뒤에야 이름을 안다
+            state.update(phase="moving", peer=clean_label(first.get("name")) or state["peer"], os=known_system(first.get("os")) or state["os"])
             reply = asyncio.create_task(channel.receive_json())  # 보내는 동안 상대가 멈추는지 본다
             reply.add_done_callback(_ignore_result)
             add = self._meter(state)
@@ -485,7 +492,7 @@ class Engine:
         await self._save(channel, offer, folder, early)
 
     async def _save(self, channel: SecureChannel, offer: dict[str, Any], folder: Path, first: asyncio.Task[tuple[int, bytes]]) -> None:
-        state = self._begin("receive", offer["name"], "moving", len(offer["files"]), offer["total"])
+        state = self._begin("receive", offer["name"], offer["os"], "moving", len(offer["files"]), offer["total"])
         state["pin"] = channel.pin
         add = self._meter(state)
         part: Optional[Part] = None
@@ -505,7 +512,7 @@ class Engine:
             return kind, body
 
         try:
-            await channel.send_json({"t": "accept"})
+            await channel.send_json({"t": "accept", "name": self.settings.name, "os": system_name()})
             for index, item in enumerate(offer["files"], 1):
                 state.update(index=index, file=item["name"])
                 self.changed()

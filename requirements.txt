@@ -7,3 +7,4 @@ zeroconf>=0.148,<1.0
 cryptography>=46.0,<52
 keyring>=25,<26
 certifi>=2025.0
+pyobjc-framework-Cocoa>=11,<13; sys_platform == "darwin"

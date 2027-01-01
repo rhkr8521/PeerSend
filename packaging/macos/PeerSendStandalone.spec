@@ -35,6 +35,7 @@ hiddenimports = sorted(
         + collect_submodules("zeroconf")
         + collect_submodules("engine")
         + [
+            "PyObjCTools.AppHelper",
             "tkinter",
             "tkinter.ttk",
             "tkinter.filedialog",

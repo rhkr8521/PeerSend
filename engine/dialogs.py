@@ -1,6 +1,7 @@
 """운영체제의 파일 고르기 창. 웹 화면은 경로를 직접 정할 수 없고 이 창으로만 고른다."""
 from __future__ import annotations
 
+import os
 import subprocess
 import threading
 
@@ -46,3 +47,17 @@ def choose(folder: str, files: bool) -> list[str]:
         return _apple("return POSIX path of (choose folder default location here)", folder)
     finally:
         _one.release()
+
+
+def reveal(folder: str) -> None:
+    """받은 파일이 있는 폴더를 연다."""
+    if not os.path.isdir(folder):
+        return
+    if system_name() == "windows":
+        os.startfile(folder)  # type: ignore[attr-defined]
+    else:
+        # 묶은 프로그램의 라이브러리 경로가 파일 관리자에 전해지면 열리지 않는다
+        clean = {key: value for key, value in os.environ.items() if key != "LD_LIBRARY_PATH"}
+        if "LD_LIBRARY_PATH_ORIG" in os.environ:
+            clean["LD_LIBRARY_PATH"] = os.environ["LD_LIBRARY_PATH_ORIG"]
+        subprocess.Popen(["open" if system_name() == "macos" else "xdg-open", folder], env=clean, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)

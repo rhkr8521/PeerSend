@@ -252,6 +252,7 @@ async def test_remote_transfer(make, relay, tmp_path):
     await until(lambda: pc.log and phone.log, 30)
     assert [event["error"] for event in pc.log + phone.log] == ["", ""]
     assert digests(tmp_path / "src") == digests(tmp_path / "phone")
+    assert pc.log[0]["peer"] == "phone"  # 코드로 연결해도 끝나면 이름을 안다
 
 
 async def test_remote_errors_and_reconnect(make, relay, tmp_path):

@@ -12,7 +12,7 @@ DNS-SD(Bonjour)로 `_peersend._tcp`를 알리고 찾습니다.
 | `v` | `2` |
 | `id` | 프로그램을 켤 때마다 새로 만드는 16자리 16진수. 서비스 이름도 이 값이다 |
 | `n` | 기기 이름 (UTF-8, 최대 60바이트) |
-| `os` | `windows` `macos` `linux` `android` `ios` |
+| `os` | `windows` `macos` `linux` `android` `ios` `ipados` |
 
 주소와 포트는 DNS-SD가 알려 준 값을 씁니다. 기본 포트는 TCP 37021이고, 쓰는 중이면 다른 포트를 엽니다.
 
@@ -59,7 +59,7 @@ nonce = 0 네 개 + 순서 번호(8바이트, big-endian)     방향마다 0부�
 
 ```
 보내는 쪽 → {"t": "offer", "name": 기기 이름, "os": "windows", "files": [{"name": "a.jpg", "size": 1234}, ...]}
-받는 쪽   → {"t": "accept"}  또는  {"t": "decline", "reason": "declined" | "busy" | "space" | "timeout"}
+받는 쪽   → {"t": "accept", "name": 기기 이름, "os": "android"}  또는  {"t": "decline", "reason": "declined" | "busy" | "space" | "timeout"}
 보내는 쪽 → 파일 내용 (종류 2)
 보내는 쪽 → {"t": "end"}
 받는 쪽   → {"t": "saved"}

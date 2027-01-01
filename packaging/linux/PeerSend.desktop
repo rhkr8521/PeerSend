@@ -2,7 +2,7 @@
 Type=Application
 Name=PeerSend
 Comment=PeerSend desktop engine
-Exec=PeerSend
+Exec=PeerSend %u
 Icon=peersend
 Categories=Network;FileTransfer;
 MimeType=x-scheme-handler/peersend;
