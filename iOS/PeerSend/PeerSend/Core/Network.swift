@@ -1,7 +1,7 @@
 import Foundation
 import Network
 
-private func queue(_ name: String) -> DispatchQueue { DispatchQueue(label: "PeerSend.\(name)", autoreleaseFrequency: .workItem) }
+private func serialQueue(_ name: String) -> DispatchQueue { DispatchQueue(label: "PeerSend.\(name)", autoreleaseFrequency: .workItem) }
 
 private func tcpOptions() -> NWProtocolTCP.Options {
     let tcp = NWProtocolTCP.Options()
@@ -31,7 +31,7 @@ extension NWConnection {
             default: break
             }
         }
-        start(queue: queue("connection"))
+        start(queue: serialQueue("connection"))
         do {
             try await within(limit) { try await opened.value() }
         } catch {

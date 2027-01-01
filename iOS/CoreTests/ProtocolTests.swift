@@ -2,6 +2,9 @@ import CryptoKit
 import XCTest
 @testable import PeerSendCore
 
+typealias Stream = PeerSendCore.Stream
+typealias Pipe = PeerSendCore.Pipe
+
 let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
 func hex(_ value: String) -> Data {
