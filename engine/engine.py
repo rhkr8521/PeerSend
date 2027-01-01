@@ -23,6 +23,7 @@ from .version import ENGINE_VERSION
 
 PORT = 37021
 HELLO_TIMEOUT = 15
+CANCEL_TIMEOUT = 2
 ANSWER_TIMEOUT = 120
 STALL_TIMEOUT = 90
 MAX_STRANGERS, MAX_STRANGERS_PER_ADDRESS = 16, 4  # 아직 무엇을 보낼지 말하지 않은 연결
@@ -410,7 +411,11 @@ class Engine:
     async def _hang_up(self, stream: Optional[Stream], cancel: Optional[SecureChannel]) -> None:
         with contextlib.suppress(Exception):
             if cancel:
-                await asyncio.wait_for(cancel.send_json({"t": "cancel"}), 2)
+                async with asyncio.timeout(CANCEL_TIMEOUT):
+                    await cancel.send_json({"t": "cancel"})
+                    # 읽지 않은 것이 남은 채로 닫으면 연결이 강제로 끊기며 방금 보낸 취소도 사라진다
+                    while True:
+                        await cancel.stream.read_exactly(1 << 16)
         with contextlib.suppress(Exception):
             if stream:
                 await stream.close()

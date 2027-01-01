@@ -111,6 +111,21 @@ async def test_cancel(make, tmp_path, who, when):
     await until(lambda: [path.name for path in (tmp_path / "phone").iterdir()] == (["first"] if when == "moving" else []))  # 조각은 남지 않는다
 
 
+async def test_cancel_reaches_a_sender_that_is_still_sending(make):
+    phone = await make("phone")
+    channel = await offer(phone, [{"name": "big", "size": 1 << 30}])
+    phone.answer((await until(lambda: phone.request))["id"], True)
+    assert (await channel.receive_json())["t"] == "accept"
+    await channel.send_data(bytes(1 << 18))
+    await until(lambda: phone.transfer["done"])
+    phone.cancel()
+    for _ in range(80):  # 취소를 읽기 전까지는 계속 보낼 수 있어야 한다
+        await channel.send_data(bytes(1 << 18))
+    assert await channel.receive_json() == {"t": "cancel"}
+    await channel.close()
+    await until(lambda: not phone.busy)
+
+
 async def test_connection_lost(make, tmp_path):
     phone = await make("phone")
     channel = await offer(phone, [{"name": "a", "size": 1000}])
@@ -217,7 +232,8 @@ async def test_old_settings_lose_the_shared_token(tmp_path):
     settings = Settings(path=path).load()
     assert settings.save_path == "/x" and settings.server == "" and settings.remote
     settings.save()
-    assert "secret" not in path.read_text() and path.stat().st_mode & 0o77 == 0
+    assert "secret" not in path.read_text()
+    assert os.name == "nt" or path.stat().st_mode & 0o77 == 0  # Windows는 사용자 폴더의 권한을 따른다
 
 
 # ===== 터널 =====
