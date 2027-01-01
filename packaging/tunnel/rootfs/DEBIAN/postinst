@@ -1,0 +1,66 @@
+#!/bin/sh
+set -e
+. /usr/share/debconf/confmodule
+[ "$1" = configure ] || exit 0
+
+ENV_FILE=/etc/default/peersend-tunnel
+get() { db_get "peersend-tunnel/$1" || RET=''; }
+say() { printf '%s\n' "$@" >&2; }
+value() { sed -n "s/^$1=//p" "$ENV_FILE" 2>/dev/null | tail -n 1; }
+put() {  # 이름 값: 그 줄만 바꾸고 직접 고친 나머지는 그대로 둔다
+  new="$(mktemp "$ENV_FILE.XXXXXX")"
+  { grep -v "^$1=" "$ENV_FILE" || true; printf '%s=%s\n' "$1" "$2"; } >"$new"
+  chmod 600 "$new"
+  mv -f "$new" "$ENV_FILE"
+}
+
+get cancelled; CANCELLED="$RET"
+get domain; DOMAIN="$RET"
+get private; PRIVATE="$RET"
+get firewall; FIREWALL="$RET"
+
+ASKED=0
+if [ "${DEBCONF_RECONFIGURE:-}" = 1 ] || ! grep -qsE '^(DOMAIN=.|TLS=off)' "$ENV_FILE"; then ASKED=1; fi
+if [ "$ASKED" = 1 ] && [ "$CANCELLED" != true ] && [ -n "$DOMAIN" ]; then
+  if [ ! -f "$ENV_FILE" ]; then
+    (umask 077; printf '%s\n' '# PeerSend 터널 서버 설정. 바꾼 뒤: sudo systemctl restart peersend-tunnel' \
+      '# 다른 웹 서버 뒤에 둘 때: LISTEN=127.0.0.1:8443, TLS=off, TRUST_PROXY=on' >"$ENV_FILE")
+  fi
+  put DOMAIN "$DOMAIN"
+  if [ "$PRIVATE" = true ]; then
+    # 이미 쓰는 키가 있으면 그대로 둔다. 헷갈리는 글자(0 1 i l o)는 쓰지 않는다
+    [ -n "$(value ACCESS_KEY)" ] || put ACCESS_KEY "$(LC_ALL=C tr -dc 'a-hjkmnp-z2-9' </dev/urandom | head -c 20)"
+  else
+    put ACCESS_KEY ''
+  fi
+  if [ "$FIREWALL" = true ] && command -v ufw >/dev/null 2>&1 && ufw status | grep -q '^Status: active'; then
+    ufw allow 443/tcp comment 'PeerSend Tunnel' >/dev/null || true
+  fi
+fi
+db_stop || true
+
+if ! grep -qsE '^(DOMAIN=.|TLS=off)' "$ENV_FILE"; then
+  say '' '  PeerSend Tunnel is installed but not set up yet. Run:' '  PeerSend 터널 서버를 설치했습니다. 아래 명령으로 설정하세요.' '' '    sudo dpkg-reconfigure peersend-tunnel' ''
+  exit 0
+fi
+[ -d /run/systemd/system ] || exit 0
+systemctl daemon-reload
+systemctl enable -q peersend-tunnel.service
+systemctl restart peersend-tunnel.service || true
+[ "$ASKED" = 1 ] || exit 0
+
+if [ "$CANCELLED" = true ]; then
+  say '' '  Cancelled. The settings were not changed.' '  취소했습니다. 설정은 그대로입니다.' ''
+  exit 0
+fi
+sleep 1
+say '' "  PeerSend Tunnel $(/usr/bin/peersend-tunnel version)" ''
+if systemctl is-active -q peersend-tunnel.service; then
+  say "    Address (주소)        $(value DOMAIN)"
+  KEY="$(value ACCESS_KEY)"
+  [ -z "$KEY" ] || say "    Access key (접속 키)  $KEY"
+  say '' '  Enter these in the app under Settings > Tunnel server.' '  앱의 설정 > 터널 서버에 넣으세요.' '' '    sudo peersend-tunnel status' ''
+else
+  say '  ! The server did not start. Another program may be using TCP 443.' '  ! 서버가 켜지지 않았습니다. 다른 프로그램이 TCP 443 포트를 쓰고 있을 수 있습니다.' '' '    sudo ss -ltnp "sport = :443"' '    journalctl -u peersend-tunnel -n 20' ''
+fi
+exit 0

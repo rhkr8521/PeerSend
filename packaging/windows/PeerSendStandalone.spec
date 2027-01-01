@@ -18,7 +18,7 @@ if ICON_PATH.exists():
     datas.append((str(ICON_PATH), "."))
 
 metadata = []
-for package in ("fastapi", "uvicorn", "aiohttp", "websockets", "python-multipart", "psutil", "certifi", "pydantic", "pydantic_core", "keyring"):
+for package in ("fastapi", "uvicorn", "aiohttp", "websockets", "psutil", "certifi", "pydantic", "pydantic_core", "keyring"):
     metadata += copy_metadata(package)
 
 hiddenimports = [
@@ -30,9 +30,7 @@ hiddenimports = [
     *collect_submodules("websockets"),
     *collect_submodules("keyring"),
     *collect_submodules("engine"),
-    "multipart",
-    "multipart.multipart",
-    "p2p",
+    *collect_submodules("zeroconf"),
     "tkinter",
     "tkinter.ttk",
     "tkinter.filedialog",

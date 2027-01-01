@@ -1,0 +1,80 @@
+# tunnel-v2.0.0 같은 태그를 올리면 터널 서버를 APT 저장소(GitHub Pages)에 배포한다
+name: release tunnel server
+
+on:
+  push:
+    tags: ["tunnel-v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
+  publish:
+    needs: test
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: tunnel/go.mod
+          check-latest: true
+          cache: false
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends dpkg-dev apt-utils gnupg
+      - name: Build
+        run: |
+          version="${GITHUB_REF_NAME#tunnel-v}"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::태그는 tunnel-v2.0.0처럼 적어야 합니다."; exit 1; }
+          packaging/tunnel/build_all.sh "$version" dist
+          (cd dist && sha256sum ./*.deb >SHA256SUMS)
+      - name: Publish to gh-pages
+        env:
+          APT_GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
+        run: |
+          [[ -n "$APT_GPG_PRIVATE_KEY" ]] || { echo "::error::저장소 시크릿 APT_GPG_PRIVATE_KEY가 없습니다."; exit 1; }
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          trap 'gpgconf --kill all; rm -rf "$GNUPGHOME"' EXIT
+          install -d -m 0700 "$GNUPGHOME"
+          gpg --batch --quiet --import <<<"$APT_GPG_PRIVATE_KEY"
+          if git fetch -q --depth 1 origin gh-pages; then
+            git worktree add -q pages FETCH_HEAD
+          else
+            git worktree add -q --orphan -b gh-pages pages
+          fi
+          packaging/tunnel/publish.sh dist pages
+          cd pages
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -q -m "apt: publish $GITHUB_REF_NAME"
+          git push origin HEAD:gh-pages
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --verify-tag --latest=false --title "PeerSend Tunnel ${GITHUB_REF_NAME#tunnel-v}" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+
+  # 사용자가 하는 그대로 공개된 주소에서 받아 본다
+  verify:
+    needs: publish
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Install from the public repository
+        run: |
+          site=https://rhkr8521.github.io/PeerSend version="${GITHUB_REF_NAME#tunnel-v}"
+          for _ in {1..60}; do
+            if curl -fsSL "$site/repo/dists/stable/main/binary-amd64/Packages" | grep -x "Version: $version" >/dev/null; then break; fi
+            sleep 15
+          done
+          curl -fsSL "$site/install.sh" | sudo bash
+          [[ "$(peersend-tunnel version)" == "$version" ]]

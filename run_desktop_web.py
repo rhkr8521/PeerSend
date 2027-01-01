@@ -15,7 +15,7 @@ import logging
 
 import uvicorn
 
-from engine.app import app
+from engine.app import PUBLIC_UI, create_app
 
 
 def _is_running(host: str, port: int) -> bool:
@@ -81,49 +81,32 @@ def _public_ui_available(browser_url: str, timeout: float = 2.5) -> bool:
         return False
 
 
-def _launch_lan_only_fallback() -> None:
-    import tkinter as tk
-
-    from p2p import UnifiedApp
-
-    root = tk.Tk()
-    fallback_app = UnifiedApp(root, lan_only=True)
-    root.mainloop()
-    fallback_app.running = False
-
-
 def main() -> None:
-    host = os.getenv("PEERSEND_WEB_HOST", "127.0.0.1")
     port = int(os.getenv("PEERSEND_WEB_PORT", "8765"))
-    browser_url = os.getenv("PEERSEND_UI_URL", "https://send.peersend.kro.kr")
-    launch_args = [arg for arg in sys.argv[1:] if not str(arg).startswith("-psn_")]
-    invoked_from_protocol = any(arg.startswith("peersend://") for arg in launch_args)
-    default_open_browser = "1"
-    should_open_browser = os.getenv("PEERSEND_OPEN_BROWSER", default_open_browser) == "1"
-    if invoked_from_protocol:
-        should_open_browser = os.getenv("PEERSEND_OPEN_BROWSER_ON_PROTOCOL", "0") == "1"
+    local_ui = f"http://127.0.0.1:{port}"
+    from_browser = any(arg.startswith("peersend://") for arg in sys.argv[1:])
+    open_browser = os.getenv("PEERSEND_OPEN_BROWSER", "1") == "1" and not from_browser
 
-    if not invoked_from_protocol and should_open_browser and not _public_ui_available(browser_url):
-        if _is_running(host, port):
-            return
-        _launch_lan_only_fallback()
+    def show() -> None:
+        # 인터넷이 없어도 쓸 수 있게 프로그램에 든 화면을 연다
+        public = os.getenv("PEERSEND_UI_URL", PUBLIC_UI)
+        webbrowser.open(public if _public_ui_available(public) else local_ui)
+
+    if _is_running("127.0.0.1", port):
+        if open_browser:
+            show()
         return
 
-    if _is_running(host, port):
-        if should_open_browser:
-            webbrowser.open(browser_url)
-        return
-
-    if should_open_browser:
-        threading.Timer(1.0, lambda: webbrowser.open(browser_url)).start()
     _configure_embedded_logging()
-    uvicorn.run(
-        app,
-        host=host,
-        port=port,
-        log_config=None,
-        access_log=False,
-    )
+    stop: list[uvicorn.Server] = []
+    app = create_app(port, exit_when_idle=lambda: setattr(stop[0], "should_exit", True))
+    # 다른 기기에서 접속할 수 없도록 주소는 바꿀 수 없다
+    stop.append(uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_config=None, access_log=False, timeout_graceful_shutdown=3, server_header=False)))
+    if open_browser:
+        timer = threading.Timer(1.0, show)
+        timer.daemon = True
+        timer.start()
+    stop[0].run()
 
 
 if __name__ == "__main__":

@@ -1,36 +1,48 @@
 # PeerSend
 
-PeerSend is a peer-to-peer file transfer project for desktop and mobile.
+Send files straight between computers and phones. No account, no cloud storage, no size limit.
 
-It is designed to make file transfer feel simple and direct between PCs and phones with:
+- **Nearby:** devices on the same network find each other.
+- **Far away:** enter the six-digit code shown on the other device.
+- **Private:** everything is end-to-end encrypted. Both screens show the same four-digit number, and nothing is saved until the receiver accepts.
 
-- LAN mode for nearby devices on the same network
-- Tunnel mode for remote device-to-device connections
-- Desktop engine + web UI architecture
-- Android and iOS mobile apps
+[Homepage](https://www.peersend.kro.kr) · [Web UI](https://send.peersend.kro.kr) · [Android](https://play.google.com/store/apps/details?id=com.rhkr8521.p2ptransfer)
 
-## Official Links
+| Folder | What it is |
+|---|---|
+| `engine/`, `run_desktop_web.py` | Program for Windows, macOS and Linux |
+| `web/` | Its screen |
+| `Android/`, `iOS/` | Mobile apps |
+| `tunnel/` | `peersend-tunnel`, the server that connects devices on different networks |
+| `homepage/` | Homepage |
+| `docs/protocol.md` | How the devices talk to each other |
 
-- Homepage: [www.peersend.kro.kr](https://www.peersend.kro.kr)
-- Web UI: [send.peersend.kro.kr](https://send.peersend.kro.kr)
+## Your own tunnel server
 
-## App Links
+PeerSend works with the public server out of the box. To run your own, you need a server with Debian 11 or Ubuntu 20.04 or newer, a domain whose DNS points to it, and TCP 443 open.
 
-- Android: [Google Play](https://play.google.com/store/apps/details?id=com.rhkr8521.p2ptransfer)
-- iOS: App Store link will be added after release
+```bash
+sudo bash -c "$(curl -fsSL https://rhkr8521.github.io/PeerSend/install.sh)"
+```
 
-## Platforms
+The setup asks for the domain and whether an access key is needed. The HTTPS certificate is issued and renewed automatically. The server passes encrypted bytes along and cannot read or store the files.
 
-- Windows
-- macOS
-- Linux
-- Android
-- iPhone / iPad
+```bash
+sudo peersend-tunnel status             # what it is doing
+sudo peersend-tunnel key                # access key
+sudo dpkg-reconfigure peersend-tunnel   # change the settings
+```
+
+## Development
+
+```bash
+pip install -r tests/requirements.txt
+(cd tunnel && go build -o ../dist/peersend-tunnel . && go test ./...)
+PEERSEND_TUNNEL_BIN=$PWD/dist/peersend-tunnel python -m pytest -n 4
+```
+
+Pushing a tag such as `tunnel-v2.0.0` tests the tunnel server, publishes it to the APT repository on GitHub Pages and installs it from there once to check. It needs the repository secret `APT_GPG_PRIVATE_KEY`.
 
 ## License
 
-PeerSend includes multiple open-source dependencies.
-
-- Open source licenses: [www.peersend.kro.kr/open-source-licenses](https://www.peersend.kro.kr/open-source-licenses)
-
-Each dependency remains under its own license.
+Each open-source dependency keeps its own license: [list](https://www.peersend.kro.kr/open-source-licenses)
