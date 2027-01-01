@@ -22,20 +22,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: "npm"
-          cache-dependency-path: homepage/package-lock.json
-
-      - name: Build homepage
-        working-directory: homepage
-        run: |
-          npm ci
-          npm run build
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Login to Docker Hub
         env:
@@ -58,6 +45,7 @@ jobs:
     name: Deploy Homepage To Docker Host Runner
     needs: build-and-push
     runs-on: self-hosted
+    permissions: {}
 
     env:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}

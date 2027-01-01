@@ -97,6 +97,8 @@ struct Texts {
     var cancel: String { of("취소", "Cancel") }
     var save: String { of("저장", "Save") }
     var version: String { of("버전", "Version") }
+    var privacy: String { of("개인정보처리방침", "Privacy policy") }
+    var privacyLink: URL { URL(string: of("https://www.peersend.kro.kr/privacy?lang=ko", "https://www.peersend.kro.kr/privacy?lang=en"))! }
     var newVersion: String { of("새 버전이 있습니다", "A new version is available") }
     var update: String { of("업데이트", "Update") }
 

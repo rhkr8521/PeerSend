@@ -325,6 +325,9 @@ func TestHealthSaysNothingAboutDevices(t *testing.T) {
 	if json.Unmarshal(body, &got) != nil || got["ok"] != true || len(got) != 3 {
 		t.Fatal(string(body))
 	}
+	if response.Header.Get("Access-Control-Allow-Origin") != "*" {
+		t.Fatal("the homepage cannot read the status")
+	}
 	if fmt.Sprint(got["private"]) != "false" {
 		t.Fatal(string(body))
 	}

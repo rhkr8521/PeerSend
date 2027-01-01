@@ -194,6 +194,15 @@ jobs:
           curl -fsSI http://127.0.0.1:8081/download | grep -i "content-security-policy: default-src 'self'"
           curl -fsS http://127.0.0.1:8081/version.json
 
+  homepage:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: |
+          docker build -q -t homepage homepage
+          docker run -d -p 127.0.0.1:3000:3000 homepage
+          python3 tests/homepage.py http://127.0.0.1:3000
+
   programs:
     strategy:
       fail-fast: false

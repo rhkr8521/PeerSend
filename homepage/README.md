@@ -1,23 +1,13 @@
-# PeerSend Homepage
+# PeerSend homepage
 
-PeerSend 공식 소개용 SSR 랜딩 페이지입니다.
+Plain HTML, CSS and a little JavaScript with no dependencies. `build.mjs` writes each page in Korean and English to `dist/`, and nginx picks the language.
 
-## Run
-
-```bash
-npm install
-npm run dev
-```
-
-기본 주소는 `http://localhost:3000` 입니다.
-
-개발 중 런타임에서 `__webpack_modules__[moduleId] is not a function` 같은 캐시 꼬임이 생기지 않도록 `dev`와 `build` 실행 전 `.next` 캐시를 자동으로 비웁니다.
-
-## Production
+- `text.mjs`: text, download links, notices, licences
+- `legal.mjs`: privacy policy and terms
+- `src/`: style, script and icon
 
 ```bash
-npm run build
-npm run start
+docker build -t homepage . && docker run --rm -p 127.0.0.1:3000:3000 homepage
 ```
 
-Next.js App Router를 사용하며, 메인 페이지는 `force-dynamic`으로 요청마다 서버 렌더링되도록 설정되어 있습니다.
+`python tests/homepage.py http://127.0.0.1:3000`, run from the repository root, checks the languages, links and headers.

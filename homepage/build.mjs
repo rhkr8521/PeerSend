@@ -1,0 +1,121 @@
+// 홈페이지를 dist에 만든다. 외부 라이브러리를 쓰지 않는다: node build.mjs
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { gzipSync } from "node:zlib";
+import { privacy, terms } from "./legal.mjs";
+import { downloads, install, licenses, notices, text } from "./text.mjs";
+
+const root = new URL(".", import.meta.url), dist = new URL("dist/", root);
+const read = (name) => readFileSync(new URL(`src/${name}`, root));
+const esc = (value) => String(value).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+const each = (list, draw) => list.map(draw).join("");
+
+function write(name, body) {
+  const file = new URL(name, dist);
+  mkdirSync(new URL(".", file), { recursive: true });
+  writeFileSync(file, body);
+  if (!name.endsWith(".png")) writeFileSync(new URL(`${name}.gz`, dist), gzipSync(body, { level: 9 }));
+}
+
+// 내용이 바뀌면 이름도 바뀌므로 브라우저가 오래 보관해도 된다
+function asset(name) {
+  const body = read(name), [stem, ending] = name.split(".");
+  const path = `assets/${stem}.${createHash("sha256").update(body).digest("hex").slice(0, 10)}.${ending}`;
+  write(path, body);
+  return `/${path}`;
+}
+
+const shapes = {
+  pc: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+  wifi: '<path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.500a9.500 9.500 0 0 1 13 0M8.700 16a5 5 0 0 1 6.600 0M12 19.500h.01"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/>',
+  server: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.500h.01M7 16.500h.01"/>',
+  file: '<path d="M6 3h8l4 4v14H6zM14 3v4h4"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/>',
+  download: '<path d="M12 4v11M7.500 11l4.500 4.500L16.500 11M5 20h14"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+};
+const icon = (name, size = 20) => `<svg class="icon" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${shapes[name]}</svg>`;
+const badge = (name, orange) => `<span class="badge${orange ? " orange" : ""}">${icon(name, 22)}</span>`;
+const mobile = (os) => ["android", "ios"].includes(os);
+
+rmSync(dist, { recursive: true, force: true });
+const style = asset("style.css"), script = asset("page.js"), logo = asset("icon.png");
+write("icon.png", read("icon.png"));
+
+for (const lang of ["ko", "en"]) {
+  const t = text[lang], other = lang === "ko" ? "en" : "ko";
+  const to = (path) => `${path.split("#")[0]}?lang=${lang}${path.includes("#") ? `#${path.split("#")[1]}` : ""}`;
+  const command = (line) => `<div class="command"><pre tabindex="0">${esc(line)}</pre><button type="button" class="button primary" data-copy="${esc(line)}" data-done="${t.copied}" hidden>${icon("copy")}<span aria-live="polite">${t.copy}</span></button></div>`;
+
+  const page = (name, path, title, body, description = t.description) => {
+    const links = `<a href="${to("/#download")}">${t.download}</a><a href="${to("/tunnel-server")}">${t.tunnel}</a><a href="${to("/notice")}">${t.notice}</a><a href="${path}?lang=${other}" lang="${other}" hreflang="${other}">${t.other}</a>`;
+    write(`${lang}/${name}.html`, `<!doctype html>
+<html lang="${lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f7fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1724" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:image" content="https://www.peersend.kro.kr/icon.png">
+${name === "404" ? "" : `<link rel="canonical" href="https://www.peersend.kro.kr${path}?lang=${lang}">
+<link rel="alternate" hreflang="ko" href="https://www.peersend.kro.kr${path}?lang=ko">
+<link rel="alternate" hreflang="en" href="https://www.peersend.kro.kr${path}?lang=en">
+<link rel="alternate" hreflang="x-default" href="https://www.peersend.kro.kr${path}">
+`}<link rel="icon" type="image/png" href="${logo}">
+<link rel="apple-touch-icon" href="${logo}">
+<link rel="stylesheet" href="${style}">
+<script src="${script}" defer></script>
+</head>
+<body>
+<header class="wide top">
+<a class="brand" href="${to("/")}"><img class="logo" src="${logo}" width="38" height="38" alt="">PeerSend</a>
+<nav class="links">${links}<a class="button primary" href="https://send.peersend.kro.kr">${t.open}</a></nav>
+<details class="menu"><summary class="button square" aria-label="${t.menu}">${icon("menu", 22)}</summary><nav class="card">${links}</nav></details>
+</header>
+<main>
+${body}
+</main>
+<footer class="wide"><a href="${to("/privacy")}">${t.privacy}</a><a href="${to("/terms")}">${t.terms}</a><a href="${to("/open-source-licenses")}">${t.licenses}</a><span>© <span data-year>${new Date().getFullYear()}</span> rhkr8521</span></footer>
+</body>
+</html>
+`);
+  };
+  const document = (name, title, body) => page(name, `/${name}`, `${title} - PeerSend`, `<div class="wide document"><h1>${title}</h1>\n${body}</div>`, `PeerSend ${title}`);
+
+  const picture = `<div class="picture card" role="img" aria-label="${t.picture}"><div aria-hidden="true">
+<div class="device computer"><b>${icon("pc")}${t.pc}</b><small>${t.photos}</small><div class="photos">${"<i></i>".repeat(8)}</div></div>
+<div class="device phone"><b>${icon("phone", 18)}${t.phone}</b><small>${t.receiving}</small><div class="bar"><i></i></div><strong>62%</strong></div>
+<div class="flying card"><b>${icon("file", 18)}${t.file}</b><small>148 MB</small></div></div></div>`;
+  const get = (item) => item.links.length
+    ? item.links.map(([label, link]) => `<a class="button" href="${link}"${label ? "" : ` aria-label="${t.getFor.replace("{}", item.name)}"`}>${label || t.get}</a>`).join("")
+    : `<span class="button off">${t.soon}</span>`;
+  // 쓰는 기기에 맞는 단추는 page.js가 고른다
+  const mine = each(downloads.filter((item) => item.links.length), (item) => `<a class="button primary" data-for="${item.os}" href="${item.links.length === 1 ? item.links[0][1] : "#download"}" hidden>${icon("download")}${mobile(item.os) ? item.links[0][0] : t.getFor.replace("{}", item.name)}</a>`);
+
+  page("index", "/", t.title, `<section class="wide hero"><div><h1>${t.hero.join("<br>")}</h1><p>${t.lead.join(" <br>")}</p>
+<div class="line">${mine}<a class="button primary" data-for="other" href="#download">${icon("download")}${t.download}</a><a class="button" data-others href="#download" hidden>${t.others}</a></div></div>
+${picture}</section>
+<section class="band"><div class="wide"><h2>${t.how}</h2><div class="two">
+<div class="card">${badge("wifi")}<h3>${t.near[0].replace("Wi-Fi", '<span class="keep">Wi-Fi</span>')}</h3><p>${t.near[1]}</p></div>
+<div class="card">${badge("globe", true)}<h3>${t.far[0]}</h3><p>${t.far[1]}</p></div>
+<div class="card line">${badge("lock")}<div><h3>${t.safe[0]}</h3><p>${t.safe[1]}</p></div></div></div></div></section>
+<section class="wide" id="download"><h2>${t.download}</h2><div class="downloads">${each(downloads, (item) => `
+<div class="card">${badge(mobile(item.os) ? "phone" : "pc", mobile(item.os))}<div><b>${item.name}</b><small>${t.needs[item.os]}</small></div><div class="get">${get(item)}</div></div>`)}</div>
+<div class="card own"><div class="line">${badge("server")}<div class="grow"><h3>${t.own[0]}</h3><p>${t.own[1]} <a href="${to("/tunnel-server")}">${t.guide}</a></p></div><span class="tag" data-tunnel data-down="${t.down}" role="status" hidden>${t.up}</span></div>${command(install)}</div></section>`);
+
+  document("tunnel-server", t.own[0], `${each(t.steps, ([title, lines, line], index) => `<section class="card step"><span class="number">${index + 1}</span><div class="grow"><h2>${title}</h2>${lines.length > 1 ? `<ul>${each(lines, (item) => `<li>${esc(item)}</li>`)}</ul>` : `<p>${esc(lines[0])}</p>`}${line ? command(line) : ""}</div></section>\n`)}<section class="card"><h2>${t.manage}</h2>${each(t.commands, ([title, line]) => `<div class="manage"><b>${title}</b>${command(line)}</div>`)}</section>`);
+  document("notice", t.notice, `<section class="card">${notices.length ? each(notices, (item) => `<article class="notice"><small>${item.date}</small><h2>${esc(item[lang][0])}</h2><p>${esc(item[lang][1])}</p></article>`) : `<p class="empty">${t.noNotice}</p>`}</section>`);
+  document("open-source-licenses", t.licenses, each(licenses, ([title, items]) => `<section class="card"><h2>${title[lang] ?? title}</h2><ul class="licenses">${each(items, ([name, license, link]) => `<li><a href="${link}" rel="noreferrer">${esc(name)}</a><span>${esc(license)}</span></li>`)}</ul></section>\n`));
+  for (const [name, content] of [["privacy", privacy[lang]], ["terms", terms[lang]]]) {
+    document(name, t[name], `<section class="card legal">${each(content.intro, (line) => `<p>${esc(line)}</p>`)}${each(content.sections, (part) => `<h2>${esc(part.title)}</h2>${each(part.paragraphs ?? [], (line) => `<p>${esc(line)}</p>`)}${part.list ? `<ul>${each(part.list, (line) => `<li>${esc(line)}</li>`)}</ul>` : ""}`)}</section>`);
+  }
+  page("404", "/", `${t.missing} - PeerSend`, `<div class="wide missing"><h1>${t.missing}</h1><a class="button primary" href="${to("/")}">${t.goHome}</a></div>`);
+}

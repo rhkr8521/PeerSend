@@ -224,6 +224,7 @@ fun SettingsScreen(state: State, actions: Actions, show: ((@Composable () -> Uni
         }
         Card(padding = inside) {
             Setting(t.version) { Words(BuildConfig.VERSION_NAME, Modifier.padding(end = 8.dp), 15.sp, color = palette.sub) }
+            Setting(t.privacy) { Link(t.see) { actions.openLink(t.privacyLink) } }
             Setting(t.licenses) { Link(t.see) { show { Licenses(actions) { show(null) } } } }
         }
     }

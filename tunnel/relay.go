@@ -102,6 +102,7 @@ func (r *Relay) Handler() http.Handler {
 		// 연결된 기기의 수나 이름은 알려 주지 않는다
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Access-Control-Allow-Origin", "*") // 홈페이지가 공개 터널의 상태를 보여 준다
 		_ = json.NewEncoder(w).Encode(map[string]any{"ok": true, "version": version, "private": r.key != ""})
 	})
 	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {

@@ -164,6 +164,7 @@ struct SettingsScreen: View {
     let state: AppState
     let actions: Actions
     let show: (SheetKind) -> Void
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         ScrollView {
@@ -187,7 +188,11 @@ struct SettingsScreen: View {
                     }
                 }
                 .rows()
-                Setting(title: t.version) { value(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") }.rows()
+                VStack(spacing: 0) {
+                    Setting(title: t.version) { value(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") }
+                    Setting(title: t.privacy) { Link(t.see) { openURL(t.privacyLink) } }
+                }
+                .rows()
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 14)

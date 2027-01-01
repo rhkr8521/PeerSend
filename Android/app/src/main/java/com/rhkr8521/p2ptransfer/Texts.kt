@@ -97,6 +97,8 @@ class Texts(private val ko: Boolean) {
     val cancel = of("취소", "Cancel")
     val save = of("저장", "Save")
     val licenses = of("오픈소스 라이선스", "Open source licenses")
+    val privacy = of("개인정보처리방침", "Privacy policy")
+    val privacyLink = of("https://www.peersend.kro.kr/privacy?lang=ko", "https://www.peersend.kro.kr/privacy?lang=en")
     val version = of("버전", "Version")
     val newVersion = of("새 버전이 있습니다", "A new version is available")
     val update = of("업데이트", "Update")
