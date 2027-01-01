@@ -1,9 +1,10 @@
-# APT 저장소(GitHub Pages)에 배포한다. tunnel-v2.0.0 같은 태그는 터널 서버, linux-v2.0.0은 Linux용 PeerSend
-name: release apt
+# v2.0.0 같은 태그는 Linux용 PeerSend와 Android APK를, tunnel-v2.0.0은 터널 서버를 배포한다.
+# .deb는 APT 저장소(GitHub Pages)에, 모든 파일은 GitHub Releases에 올린다
+name: release
 
 on:
   push:
-    tags: ["tunnel-v*", "linux-v*"]
+    tags: ["v*", "tunnel-v*"]
 
 permissions:
   contents: read
@@ -29,23 +30,38 @@ jobs:
           go-version-file: tunnel/go.mod
           check-latest: true
           cache: false
-      - if: startsWith(github.ref_name, 'linux-v') # 방금 시험한 파일을 그대로 올린다
+      - if: startsWith(github.ref_name, 'v') # 방금 시험한 파일을 그대로 올린다
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          pattern: linux-debs-*
+          pattern: "{linux-debs-*,android-apk}"
           merge-multiple: true
       - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends dpkg-dev apt-utils gnupg
       - name: Build
         run: |
-          version="${GITHUB_REF_NAME#*-v}"
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::태그는 tunnel-v2.0.0이나 linux-v2.0.0처럼 적어야 합니다."; exit 1; }
+          version="${GITHUB_REF_NAME##*v}"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::태그는 v2.0.0이나 tunnel-v2.0.0처럼 적어야 합니다."; exit 1; }
           if [[ "$GITHUB_REF_NAME" == tunnel-v* ]]; then
             packaging/tunnel/build_all.sh "$version" dist
           else
             mkdir dist
             cp "new/peersend_${version}_amd64.deb" "new/peersend_${version}_arm64.deb" dist/ || { echo "::error::태그가 engine/version.py의 버전과 다릅니다."; exit 1; }
           fi
-          (cd dist && sha256sum ./*.deb >SHA256SUMS)
+      - name: Sign the Android app
+        if: startsWith(github.ref_name, 'v')
+        env:
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          [[ -n "$ANDROID_KEYSTORE" && -n "$ANDROID_KEYSTORE_PASSWORD" ]] || { echo "::error::저장소 시크릿 ANDROID_KEYSTORE와 ANDROID_KEYSTORE_PASSWORD가 필요합니다."; exit 1; }
+          tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -n 1)"
+          "$tools/aapt2" dump badging app-release-unsigned.apk | grep "versionName='${GITHUB_REF_NAME#v}'" >/dev/null || { echo "::error::태그가 Android 앱의 버전과 다릅니다."; exit 1; }
+          trap 'rm -f "$RUNNER_TEMP/android.keystore"' EXIT
+          (umask 077; base64 -d <<<"$ANDROID_KEYSTORE" >"$RUNNER_TEMP/android.keystore")
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/android.keystore" --ks-pass env:ANDROID_KEYSTORE_PASSWORD --out dist/PeerSend.apk app-release-unsigned.apk
+          rm -f dist/PeerSend.apk.idsig
+          "$tools/apksigner" verify --print-certs dist/PeerSend.apk
+      - name: Checksums
+        run: cd dist && sha256sum -- * >../SHA256SUMS && mv ../SHA256SUMS .
       - name: Publish to gh-pages
         env:
           APT_GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
@@ -71,10 +87,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          title="PeerSend for Linux"
-          [[ "$GITHUB_REF_NAME" == linux-v* ]] || title="PeerSend Tunnel"
+          title="PeerSend" latest=true
+          [[ "$GITHUB_REF_NAME" == v* ]] || { title="PeerSend Tunnel"; latest=false; }
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
-            gh release create "$GITHUB_REF_NAME" --verify-tag --latest=false --title "$title ${GITHUB_REF_NAME#*-v}" --generate-notes
+            gh release create "$GITHUB_REF_NAME" --verify-tag --latest="$latest" --title "$title ${GITHUB_REF_NAME##*v}" --generate-notes
           gh release upload "$GITHUB_REF_NAME" dist/* --clobber
 
   # 사용자가 하는 그대로 공개된 주소에서 받아 본다
@@ -84,8 +100,8 @@ jobs:
     steps:
       - name: Install from the public repository
         run: |
-          site=https://rhkr8521.github.io/PeerSend version="${GITHUB_REF_NAME#*-v}" package=peersend script=install.sh
-          [[ "$GITHUB_REF_NAME" == linux-v* ]] || { package=peersend-tunnel; script=tunnel.sh; }
+          site=https://rhkr8521.github.io/PeerSend version="${GITHUB_REF_NAME##*v}" package=peersend script=install.sh
+          [[ "$GITHUB_REF_NAME" == v* ]] || { package=peersend-tunnel; script=tunnel.sh; }
           for _ in {1..60}; do
             if curl -fsSL "$site/repo/dists/stable/main/binary-amd64/Packages" | grep "/${package}_${version}_amd64.deb" >/dev/null; then break; fi
             sleep 15

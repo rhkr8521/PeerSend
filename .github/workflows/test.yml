@@ -128,6 +128,29 @@ jobs:
           adb install -r Android/app/build/outputs/apk/debug/app-debug.apk
           adb install -r Android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           python tests/android_device.py
+      - name: The app as released starts # 배포하는 앱은 코드를 줄이므로 시험한 앱과 다르다
+        if: matrix.api == 35
+        run: |
+          tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -n 1)"
+          "$JAVA_HOME/bin/keytool" -genkeypair -keystore "$RUNNER_TEMP/test.p12" -storepass testing -alias test -keyalg RSA -dname CN=test
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/test.p12" --ks-pass pass:testing --out release.apk Android/app/build/outputs/apk/release/app-release-unsigned.apk
+          adb uninstall com.rhkr8521.p2ptransfer
+          adb install -g release.apk
+          adb logcat -b crash -c
+          adb shell am start -W -n com.rhkr8521.p2ptransfer/.MainActivity
+          for _ in {1..10}; do
+            sleep 2
+            adb shell 'uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; cat /sdcard/ui.xml' >ui.xml || true
+            if grep -E 'text="(Send|보내기)"' ui.xml >/dev/null; then shown=1; break; fi
+          done
+          adb logcat -b crash -d | tee crash.log
+          [[ "${shown:-}" == 1 ]] && ! grep "com.rhkr8521.p2ptransfer" crash.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: matrix.api == 35
+        with:
+          name: android-apk
+          path: Android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
       - if: failure()
         run: tail -50 emulator.log
 
