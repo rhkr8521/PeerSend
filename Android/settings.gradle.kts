@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "rhkr8521 P2P File Transfer"
+rootProject.name = "PeerSend"
 include(":app")

@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
-    <style name="Theme.Rhkr8521P2PFileTransfer" parent="android:Theme.Material.Light.NoActionBar" />
+    <color name="background">#F4F7FB</color>
+    <style name="Theme.PeerSend" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/background</item>
+    </style>
 </resources>
