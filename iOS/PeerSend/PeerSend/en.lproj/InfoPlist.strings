@@ -1,1 +1,2 @@
-"NSLocalNetworkUsageDescription" = "PeerSend uses your local network to discover nearby devices and transfer files.";
+"NSLocalNetworkUsageDescription" = "Finds nearby devices and exchanges files with them directly.";
+"NSPhotoLibraryAddUsageDescription" = "Saves a received photo or video to your library when you choose to.";

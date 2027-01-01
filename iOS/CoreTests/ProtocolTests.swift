@@ -138,9 +138,10 @@ final class ProtocolTests: XCTestCase {
                     many(2, "1125899906842624"), many(1001, "1")] {
             await assertViolation { _ = try offer(bad) }
         }
-        for bad in [String(repeating: "[", count: 100_000), String(repeating: #"{"a":"#, count: 100_000), "", "1", "[]"] {
+        for bad in [#"{"a":"# + String(repeating: "[", count: 400) + String(repeating: "]", count: 400) + "}", String(repeating: "[", count: 100_000), String(repeating: #"{"a":"#, count: 100_000), "", "1", "[]"] {
             await assertViolation { _ = try parseJson(Data(bad.utf8)) }
         }
+        XCTAssertEqual(try parseJson(Data(#"{"a":"[[[[[[[[[[[[[[[[[[[[\\\"{{{{"}"#.utf8)).text("a").count, 26)
         XCTAssertEqual(try offer(item("1")).name, "?")
     }
 

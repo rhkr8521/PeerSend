@@ -239,16 +239,16 @@ final class EngineTests: XCTestCase {
     func testConnectsThroughTheTunnel() async throws {
         let binary = try XCTUnwrap(ProcessInfo.processInfo.environment["PEERSEND_TUNNEL_BIN"])
         let server = "127.0.0.1:\(Int.random(in: 20000..<40000))"
-        _ = try launch(binary, ["serve"], ["LISTEN": server, "TLS": "off", "ACCESS_KEY": "비밀 키", "RUNTIME_DIRECTORY": folder().path])
-        let (pc, _) = try await computer(server, "비밀 키")
+        _ = try launch(binary, ["serve"], ["LISTEN": server, "TLS": "off", "ACCESS_KEY": "secret key", "RUNTIME_DIRECTORY": folder().path])
+        let (pc, _) = try await computer(server, "secret key")
         let code = try await next(pc, "code").text("value")
         let photo = file("제주도.jpg", 8_000_000)
-        for (tried, key, reason) in [(code == "000000" ? "111111" : "000000", "비밀 키", "not_found"), (code, "틀린 키", "denied")] {
+        for (tried, key, reason) in [(code == "000000" ? "111111" : "000000", "secret key", "not_found"), (code, "wrong key", "denied")] {
             try phone.send([photo], code: tried, server: server, key: key)
             let end = try await result()
             XCTAssertEqual(end.error, reason)
         }
-        try phone.send([photo], code: code, server: server, key: "비밀 키")
+        try phone.send([photo], code: code, server: server, key: "secret key")
         let request = try await next(pc, "request")["value"] as! Message
         XCTAssertEqual(request["remote"] as? Bool, true)
         pc.tell(["answer": true])
@@ -257,7 +257,7 @@ final class EngineTests: XCTestCase {
         XCTAssertEqual(contents(pc.inbox), expected([photo]))
 
         var state = TunnelState()
-        let listener = TunnelListener(server: server, key: "비밀 키", changed: { state = $0 }, incoming: phone.remote)
+        let listener = TunnelListener(server: server, key: "secret key", changed: { state = $0 }, incoming: phone.remote)
         listener.start()
         let mine = try await eventually("code") { state.code }
         listener.stop()

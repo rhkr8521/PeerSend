@@ -100,8 +100,27 @@ func encode(_ message: Message) -> Data {
     (try? JSONSerialization.data(withJSONObject: message)) ?? Data()
 }
 
+/// 깊이 겹친 JSON은 해석하다가 스택이 넘쳐 앱이 꺼진다.
+private func isShallow(_ body: Data) -> Bool {
+    var depth = 0, quoted = false, escaped = false
+    for byte in body {
+        if quoted {
+            if escaped { escaped = false } else if byte == UInt8(ascii: "\\") { escaped = true } else if byte == UInt8(ascii: "\"") { quoted = false }
+            continue
+        }
+        switch byte {
+        case UInt8(ascii: "\""): quoted = true
+        case UInt8(ascii: "["), UInt8(ascii: "{"): depth += 1
+        case UInt8(ascii: "]"), UInt8(ascii: "}"): depth -= 1
+        default: break
+        }
+        if depth > 16 { return false }
+    }
+    return true
+}
+
 func parseJson(_ body: Data) throws -> Message {
-    guard let message = (try? JSONSerialization.jsonObject(with: body)) as? Message else { throw Violation("bad json") }
+    guard isShallow(body), let message = (try? JSONSerialization.jsonObject(with: body)) as? Message else { throw Violation("bad json") }
     return message
 }
 

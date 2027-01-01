@@ -135,6 +135,29 @@ jobs:
           echo "PEERSEND_PYTHON=$(which python)" >>"$GITHUB_ENV"
       - name: Protocol and transfers
         run: swift test --package-path iOS
+      - name: Build the app and draw its screens
+        if: ${{ !cancelled() }}
+        run: |
+          device=$(xcrun simctl list devices available -j | python -c "
+          import json, sys
+          found = [d for runtime, list in sorted(json.load(sys.stdin)['devices'].items()) if 'iOS' in runtime for d in list if d['name'].startswith('iPhone')]
+          print(found[-1]['udid'])")
+          echo "DEVICE=$device" >>"$GITHUB_ENV"
+          xcrun simctl boot "$device"
+          mkdir -p "$RUNNER_TEMP/shots"
+          set -o pipefail
+          xcodebuild build-for-testing -project iOS/PeerSend/PeerSend.xcodeproj -scheme PeerSend -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/derived" CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= | grep -E "error|warning: |BUILD|\*\*" | sort -u
+          TEST_RUNNER_PEERSEND_SHOTS="$RUNNER_TEMP/shots" xcodebuild test-without-building -project iOS/PeerSend/PeerSend.xcodeproj -scheme PeerSend -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/derived" -only-testing:PeerSendTests -testLanguage ko -testRegion KR | tail -40
+      - name: Real transfer on the phone
+        run: python tests/ios_device.py "$DEVICE" -derivedDataPath "$RUNNER_TEMP/derived" -resultBundlePath "$RUNNER_TEMP/result.xcresult"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: iphone-screens
+          path: |
+            ${{ runner.temp }}/shots
+            ${{ runner.temp }}/result.xcresult
+          retention-days: 3
 
   web:
     runs-on: ubuntu-24.04
