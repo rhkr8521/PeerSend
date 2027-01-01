@@ -77,6 +77,7 @@ import kotlinx.coroutines.delay
 fun PeerSend(state: State, actions: Actions, first: Int = 0, firstFar: Boolean = false) = Theme {
     val palette = LocalPalette.current
     var tab by rememberSaveable { mutableIntStateOf(first) }
+    var far by rememberSaveable { mutableStateOf(firstFar) }
     var sheet by remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
     LaunchedEffect(state.request != null) { if (state.request != null) sheet = null }
     LaunchedEffect(state.transfer != null) { if (state.transfer != null) tab = 0 }
@@ -87,7 +88,7 @@ fun PeerSend(state: State, actions: Actions, first: Int = 0, firstFar: Boolean =
             Box(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).statusBarsPadding(), Alignment.TopCenter) {
                 Box(Modifier.widthIn(max = 560.dp).fillMaxSize()) {
                     when (tab) {
-                        0 -> SendScreen(state, actions, firstFar) { sheet = it }
+                        0 -> SendScreen(state, actions, far, { far = it }) { sheet = it }
                         1 -> ReceivedScreen(state, actions) { sheet = it }
                         else -> SettingsScreen(state, actions) { sheet = it }
                     }
@@ -160,10 +161,9 @@ private fun ColumnScope.Notice(result: Finished, actions: Actions, onSee: () -> 
 // ===== 보내기 =====
 
 @Composable
-private fun SendScreen(state: State, actions: Actions, firstFar: Boolean, show: ((@Composable () -> Unit)?) -> Unit) {
+private fun SendScreen(state: State, actions: Actions, far: Boolean, setFar: (Boolean) -> Unit, show: ((@Composable () -> Unit)?) -> Unit) {
     val palette = LocalPalette.current
     val t = LocalTexts.current
-    var far by rememberSaveable { mutableStateOf(firstFar) }
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
     val peer = state.peers.find { it.id == picked }
     val head: @Composable () -> Unit = { Title(t.send) { Words(state.name, Modifier.widthIn(max = 180.dp), 15.sp, color = palette.sub, lines = 1) } }
@@ -176,7 +176,7 @@ private fun SendScreen(state: State, actions: Actions, firstFar: Boolean, show: 
     }
     Column(Modifier.fillMaxSize().padding(20.dp, 14.dp), Arrangement.spacedBy(14.dp)) {
         head()
-        Segments(listOf(t.nearby, t.far), if (far) 1 else 0) { far = it == 1 }
+        Segments(listOf(t.nearby, t.far), if (far) 1 else 0) { setFar(it == 1) }
         if (far) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(14.dp)) { Far(state, actions) { FilesSheet(actions, state.files, show) } }
         } else if (state.peers.isEmpty()) {
