@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# 사용법: packaging/tunnel/publish.sh <.deb 폴더> <gh-pages 폴더>
+# 사용법: packaging/apt/publish.sh <.deb 폴더> <gh-pages 폴더>
 #
-# APT 저장소(repo/), 공개키, 설치 스크립트를 만든다. 서명할 키는 gpg에 들어 있어야 한다.
+# APT 저장소(repo/), 공개키, 설치 스크립트(install.sh는 PeerSend, tunnel.sh는 터널 서버)를 만든다. 서명할 키는 gpg에 들어 있어야 한다.
 set -euo pipefail
 umask 022
 DIST="$(realpath "${1:?usage: $0 <dist_dir> <pages_dir>}")" PAGES="$(realpath "${2:?usage: $0 <dist_dir> <pages_dir>}")"
@@ -17,5 +17,7 @@ if [[ -f "$KEYRING" && "$(fingerprints --show-keys "$KEYRING")" != "$signer" ]];
 fi
 "$HERE/apt_repo.sh" "$DIST" "$PAGES/repo"
 gpg --batch --yes --output "$KEYRING" --export "$signer"
-cp "$HERE/site/install.sh" "$HERE/site/index.html" "$PAGES/"
+cp "$HERE/site/index.html" "$PAGES/"
+sed "s/@PACKAGE@/peersend/; s/@SCRIPT@/install.sh/; s/@FETCH@/wget -qO-/" "$HERE/install.sh" >"$PAGES/install.sh"
+sed "s/@PACKAGE@/peersend-tunnel/; s/@SCRIPT@/tunnel.sh/; s/@FETCH@/curl -fsSL/" "$HERE/install.sh" >"$PAGES/tunnel.sh"
 touch "$PAGES/.nojekyll"

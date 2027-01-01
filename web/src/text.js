@@ -29,7 +29,7 @@ const ko = {
     not_found: "코드가 맞지 않거나 상대 기기가 꺼져 있습니다", own_code: "이 기기의 코드입니다", too_many: "너무 많이 시도했습니다. 10분 뒤 다시 하세요", denied: "접속 키가 맞지 않습니다",
     full: "터널 서버가 가득 찼습니다", server: "서버 주소가 올바르지 않습니다", folder: "폴더를 쓸 수 없습니다", other: "문제가 생겼습니다",
   },
-  launch: { open: "PeerSend 열기", help: "열리지 않으면 먼저 설치하세요", get: (os) => `${os}용 받기`, others: "다른 기기", download: "받기", running: "이미 켜져 있으면 화면 열기", soon: "준비 중", app: "휴대폰에서는 앱을 쓰세요" },
+  launch: { open: "PeerSend 열기", help: "열리지 않으면 먼저 설치하세요", get: (os) => `${os}용 받기`, others: "다른 기기", download: "받기", running: "이미 켜져 있으면 화면 열기", app: "휴대폰에서는 앱을 쓰세요" },
 };
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -55,7 +55,7 @@ const en = {
     not_found: "The code is wrong or the other device is off", own_code: "That is the code of this device", too_many: "Too many tries. Try again in 10 minutes", denied: "The access key is wrong",
     full: "The tunnel server is full", server: "That is not a valid server address", folder: "The folder cannot be used", other: "Something went wrong",
   },
-  launch: { open: "Open PeerSend", help: "If it does not open, install it first", get: (os) => `Get it for ${os}`, others: "Other devices", download: "Get", running: "Already running? Open the screen", soon: "Coming soon", app: "Use the app on your phone" },
+  launch: { open: "Open PeerSend", help: "If it does not open, install it first", get: (os) => `Get it for ${os}`, others: "Other devices", download: "Get", running: "Already running? Open the screen", app: "Use the app on your phone" },
 };
 
 export const browserLanguage = () => ((navigator.languages?.[0] || navigator.language || "").toLowerCase().startsWith("ko") ? "ko" : "en");

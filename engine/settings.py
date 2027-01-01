@@ -15,7 +15,7 @@ from pathlib import Path
 
 from .protocol import clean_label
 
-PUBLIC_SERVER = os.getenv("PEERSEND_TUNNEL", "tunnel.peersend.kro.kr")
+PUBLIC_SERVER = os.getenv("PEERSEND_TUNNEL", "tunnel.peersend.rhkr8521.com")
 _SERVICE, _KEY = "PeerSend", "tunnel_access_key"
 
 

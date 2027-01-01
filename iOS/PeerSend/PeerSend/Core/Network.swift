@@ -72,7 +72,7 @@ final class NetworkStream: Stream {
 
 // ===== 터널 서버 (docs/protocol.md 5번) =====
 
-let publicServer = "tunnel.peersend.kro.kr"
+let publicServer = "tunnel.peersend.rhkr8521.com"
 
 /// tunnel.example.com 또는 tunnel.example.com:8443. 쓸 수 없으면 nil
 func cleanServer(_ value: String) -> String? {

@@ -1,9 +1,11 @@
 const files = "https://api-bucket.rhkr8521.com/peersend/download";
-export const install = 'sudo bash -c "$(curl -fsSL https://rhkr8521.github.io/PeerSend/install.sh)"';
+// Ubuntu 데스크톱에는 curl이 기본으로 들어 있지 않다
+const script = (name, fetch = "curl -fsSL") => `sudo bash -c "$(${fetch} https://rhkr8521.github.io/PeerSend/${name})"`;
+export const install = script("tunnel.sh");
 export const downloads = [
   { os: "windows", name: "Windows", links: [["", `${files}/windows/x64/PeerSend-Setup.exe`]] },
   { os: "macos", name: "macOS", links: [["Apple", `${files}/macos/arm64/PeerSend.dmg`], ["Intel", `${files}/macos/x64/PeerSend.dmg`]] },
-  { os: "linux", name: "Linux", links: [] }, // 설치 파일이 준비되면 넣는다
+  { os: "linux", name: "Linux", links: [["", "/linux"]] },
   { os: "android", name: "Android", links: [["Google Play", "https://play.google.com/store/apps/details?id=com.rhkr8521.p2ptransfer"]] },
   { os: "ios", name: "iPhone · iPad", links: [["App Store", "https://apps.apple.com/app/id6761671034"]] },
 ];
@@ -48,7 +50,7 @@ export const text = {
     how: "가까워도, 멀리 있어도", near: ["같은 Wi-Fi에서는 자동으로", "주변 기기가 목록에 나옵니다. 고르고 보내면 끝입니다."],
     far: ["다른 곳에서는 연결 코드로", "상대 기기의 여섯 자리 코드를 넣으면 연결됩니다."],
     safe: ["보내는 기기에서 잠그고, 받는 기기에서 엽니다", "터널 서버는 암호화된 데이터를 전달만 하고 저장하지 않습니다."],
-    needs: { windows: "10 이상", macos: "Apple · Intel", linux: "64비트", android: "10 이상", ios: "iOS 16 이상" }, get: "받기", soon: "준비 중",
+    needs: { windows: "10 이상", macos: "Apple · Intel", linux: "Ubuntu · Debian", android: "10 이상", ios: "iOS 16 이상" }, get: "받기",
     own: ["내 터널 서버 만들기", "Ubuntu, Debian 서버에 명령 한 줄로 설치합니다."], guide: "설치 방법", copy: "복사", copied: "복사됨",
     up: "공개 터널 정상", down: "공개 터널 연결 안 됨",
     privacy: "개인정보처리방침", terms: "이용약관", licenses: "오픈소스 라이선스",
@@ -60,6 +62,13 @@ export const text = {
       ["앱에 연결", ["설정 > 터널 서버에서 직접 설치한 서버를 고르고 주소와 접속 키를 넣습니다. 보내는 기기와 받는 기기 모두 같은 서버를 써야 합니다."]],
     ],
     manage: "관리", commands: [["상태 보기", "sudo peersend-tunnel status"], ["접속 키 보기", "sudo peersend-tunnel key"], ["설정 바꾸기", "sudo dpkg-reconfigure peersend-tunnel"], ["업데이트", "sudo apt update && sudo apt install peersend-tunnel"], ["로그 보기", "sudo journalctl -u peersend-tunnel -f"], ["설정까지 삭제", "sudo apt purge peersend-tunnel"]],
+    linux: "Linux에 설치하기",
+    linuxSteps: [
+      ["준비", ["Ubuntu 22.04 이상이나 Debian 12 이상 (64비트 x86, ARM)"]],
+      ["설치", ["터미널에서 실행합니다."], script("install.sh", "wget -qO-")],
+      ["열기", ["프로그램 목록에서 PeerSend를 누릅니다."]],
+    ],
+    linuxCommands: [["업데이트", "sudo apt update && sudo apt install peersend"], ["방화벽(ufw) 열기", "sudo ufw allow PeerSend"], ["삭제", "sudo apt remove peersend"]],
   },
   en: {
     title: "PeerSend - Files straight from device to device", description: "Send photos, videos and documents between computers and phones without uploading them to a cloud.",
@@ -70,7 +79,7 @@ export const text = {
     how: "Near or far", near: ["Automatic on the same Wi-Fi", "Nearby devices show up in the list. Pick one and send."],
     far: ["A code from anywhere else", "Enter the six-digit code of the other device to connect."],
     safe: ["Locked on the sender, opened on the receiver", "The tunnel server only passes encrypted data along. It does not store it."],
-    needs: { windows: "10 or later", macos: "Apple · Intel", linux: "64-bit", android: "10 or later", ios: "iOS 16 or later" }, get: "Download", soon: "Coming soon",
+    needs: { windows: "10 or later", macos: "Apple · Intel", linux: "Ubuntu · Debian", android: "10 or later", ios: "iOS 16 or later" }, get: "Download",
     own: ["Run your own tunnel server", "One command on an Ubuntu or Debian server."], guide: "How to install", copy: "Copy", copied: "Copied",
     up: "Public tunnel is up", down: "Public tunnel not reachable",
     privacy: "Privacy Policy", terms: "Terms of Service", licenses: "Open-source licenses",
@@ -82,5 +91,12 @@ export const text = {
       ["Connect the apps", ["In Settings > Tunnel server, choose My own server and enter the address and the access key. Both devices must use the same server."]],
     ],
     manage: "Manage", commands: [["Status", "sudo peersend-tunnel status"], ["Show the access key", "sudo peersend-tunnel key"], ["Change the settings", "sudo dpkg-reconfigure peersend-tunnel"], ["Update", "sudo apt update && sudo apt install peersend-tunnel"], ["Logs", "sudo journalctl -u peersend-tunnel -f"], ["Remove with its settings", "sudo apt purge peersend-tunnel"]],
+    linux: "Install on Linux",
+    linuxSteps: [
+      ["Before you start", ["Ubuntu 22.04 or later, or Debian 12 or later (64-bit x86 or ARM)"]],
+      ["Install", ["Run this in a terminal."], script("install.sh", "wget -qO-")],
+      ["Open", ["Open PeerSend from your applications."]],
+    ],
+    linuxCommands: [["Update", "sudo apt update && sudo apt install peersend"], ["Open the firewall (ufw)", "sudo ufw allow PeerSend"], ["Remove", "sudo apt remove peersend"]],
   },
 };

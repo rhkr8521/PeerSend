@@ -1,5 +1,4 @@
 # -*- mode: python ; coding: utf-8 -*-
-import importlib.util
 from pathlib import Path
 
 from PyInstaller.utils.hooks import collect_submodules, copy_metadata
@@ -9,18 +8,7 @@ PROJECT_ROOT = Path.cwd()
 ENTRY_SCRIPT = PROJECT_ROOT / "run_desktop_web.py"
 WEB_DIST_DIR = PROJECT_ROOT / "web" / "dist"
 ICON_PATH = PROJECT_ROOT / "icon.png"
-VERSION_PATH = PROJECT_ROOT / "engine" / "version.py"
 
-
-def load_engine_version() -> str:
-    spec = importlib.util.spec_from_file_location("peersend_engine_version", VERSION_PATH)
-    module = importlib.util.module_from_spec(spec)
-    assert spec and spec.loader
-    spec.loader.exec_module(module)
-    return getattr(module, "ENGINE_VERSION", "1.0.0")
-
-
-ENGINE_VERSION = load_engine_version()
 
 datas = [
     (str(WEB_DIST_DIR), "web/dist"),
@@ -43,10 +31,6 @@ hiddenimports = [
     *collect_submodules("engine"),
     *collect_submodules("zeroconf"),
     *collect_submodules("keyring"),
-    "tkinter",
-    "tkinter.ttk",
-    "tkinter.filedialog",
-    "tkinter.messagebox",
 ]
 
 a = Analysis(
@@ -58,7 +42,7 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=[],
+    excludes=["tkinter"],  # 파일은 zenity나 kdialog로 고른다
     noarchive=False,
 )
 pyz = PYZ(a.pure)
@@ -71,7 +55,7 @@ exe = EXE(
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
-    upx=True,
+    upx=False,
     console=False,
 )
 coll = COLLECT(
@@ -79,7 +63,7 @@ coll = COLLECT(
     a.binaries,
     a.datas,
     strip=False,
-    upx=True,
+    upx=False,
     upx_exclude=[],
     name="PeerSend",
 )

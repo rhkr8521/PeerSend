@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=PeerSend
+Comment=Send files straight between devices
+Comment[ko]=파일을 기기에서 기기로 바로 보내기
+Exec=/usr/bin/peersend %u
+Icon=peersend
+Categories=Network;FileTransfer;
+MimeType=x-scheme-handler/peersend;
+Terminal=false
+StartupNotify=false

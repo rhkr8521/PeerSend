@@ -4,7 +4,7 @@ const all = (query) => document.querySelectorAll(query), one = (query) => docume
 const agent = navigator.userAgent;
 const os = /android/i.test(agent) ? "android"
   : /iphone|ipad|ipod/i.test(agent) || (/mac/i.test(agent) && navigator.maxTouchPoints > 1) ? "ios" // iPad는 Mac이라고 한다
-  : /win/i.test(agent) ? "windows" : /mac/i.test(agent) ? "macos" : "other";
+  : /win/i.test(agent) ? "windows" : /mac/i.test(agent) ? "macos" : /linux/i.test(agent) ? "linux" : "other";
 const mine = one(`[data-for="${os}"]`);
 if (mine && os !== "other") {
   one('[data-for="other"]').hidden = true;
@@ -32,7 +32,7 @@ one("[data-year]").textContent = new Date().getFullYear();
 
 const tunnel = one("[data-tunnel]");
 if (tunnel) {
-  fetch("https://tunnel.peersend.kro.kr/healthz", { credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(6000) })
+  fetch("https://tunnel.peersend.rhkr8521.com/healthz", { credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(6000) })
     .then((answer) => answer.ok).catch(() => false)
     .then((up) => {
       if (!up && !navigator.onLine) return;

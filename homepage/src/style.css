@@ -39,7 +39,6 @@ small { display: block; font-size: 14px; color: var(--sub); }
 .button:hover { border-color: var(--dash); }
 .button.primary { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
 .button.primary:hover { filter: brightness(1.08); }
-.button.off { background: none; border-style: dashed; color: var(--sub); }
 .button.square { width: 44px; padding: 0; }
 
 .top { display: flex; align-items: center; min-height: 76px; position: relative; }

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import threading
 
@@ -15,6 +16,17 @@ def _apple(script: str, folder: str) -> list[str]:
     source = f"on run argv\nset here to POSIX file (item 1 of argv)\n{script}\nend run"
     result = subprocess.run(["osascript", "-e", source, folder], capture_output=True, text=True, check=False)
     return [line for line in result.stdout.splitlines() if line.strip()] if result.returncode == 0 else []
+
+
+def _linux(folder: str, files: bool) -> list[str]:
+    zenity = ["zenity", "--file-selection", "--title=PeerSend", f"--filename={folder.rstrip('/')}/", *(["--multiple", "--separator=//"] if files else ["--directory"])]
+    kdialog = ["kdialog", "--title", "PeerSend", *(["--multiple", "--separate-output", "--getopenfilename"] if files else ["--getexistingdirectory"]), folder]
+    for tool in (kdialog, zenity) if "KDE" in os.getenv("XDG_CURRENT_DESKTOP", "") else (zenity, kdialog):
+        if shutil.which(tool[0]):
+            output = os.fsdecode(subprocess.run(tool, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=False).stdout)
+            # 이름에 줄바꿈은 들어갈 수 있지만 //는 경로에 나올 수 없다
+            return [path for path in output.removesuffix("\n").split("//" if tool is zenity else "\n") if path.startswith("/")]
+    return _tk(folder, files)
 
 
 def _tk(folder: str, files: bool) -> list[str]:
@@ -40,7 +52,7 @@ def choose(folder: str, files: bool) -> list[str]:
         return []
     try:
         if system_name() != "macos":
-            return _tk(folder, files)
+            return (_linux if system_name() == "linux" else _tk)(folder, files)
         if files:
             return _apple('set picked to choose file default location here with multiple selections allowed\nset out to ""\n'
                           "repeat with one in picked\nset out to out & POSIX path of one & linefeed\nend repeat\nreturn out", folder)
@@ -56,8 +68,4 @@ def reveal(folder: str) -> None:
     if system_name() == "windows":
         os.startfile(folder)  # type: ignore[attr-defined]
     else:
-        # 묶은 프로그램의 라이브러리 경로가 파일 관리자에 전해지면 열리지 않는다
-        clean = {key: value for key, value in os.environ.items() if key != "LD_LIBRARY_PATH"}
-        if "LD_LIBRARY_PATH_ORIG" in os.environ:
-            clean["LD_LIBRARY_PATH"] = os.environ["LD_LIBRARY_PATH_ORIG"]
-        subprocess.Popen(["open" if system_name() == "macos" else "xdg-open", folder], env=clean, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        subprocess.Popen(["open" if system_name() == "macos" else "xdg-open", folder], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)

@@ -22,7 +22,7 @@ import kotlin.random.Random
 
 // 멀리 있는 기기와 이어 주는 터널 서버의 클라이언트 (docs/protocol.md 5번)
 
-const val PUBLIC_SERVER = "tunnel.peersend.kro.kr"
+const val PUBLIC_SERVER = "tunnel.peersend.rhkr8521.com"
 private const val MAX_MESSAGE = 1024 * 1024 + 64
 
 /** reason은 서버가 보낸 error 값이거나 connect */

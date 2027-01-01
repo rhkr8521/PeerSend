@@ -1,9 +1,9 @@
-# tunnel-v2.0.0 같은 태그를 올리면 터널 서버를 APT 저장소(GitHub Pages)에 배포한다
-name: release tunnel server
+# APT 저장소(GitHub Pages)에 배포한다. tunnel-v2.0.0 같은 태그는 터널 서버, linux-v2.0.0은 Linux용 PeerSend
+name: release apt
 
 on:
   push:
-    tags: ["tunnel-v*"]
+    tags: ["tunnel-v*", "linux-v*"]
 
 permissions:
   contents: read
@@ -23,17 +23,28 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - if: startsWith(github.ref_name, 'tunnel-v')
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: tunnel/go.mod
           check-latest: true
           cache: false
+      - if: startsWith(github.ref_name, 'linux-v') # 방금 시험한 파일을 그대로 올린다
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: linux-debs-*
+          merge-multiple: true
       - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends dpkg-dev apt-utils gnupg
       - name: Build
         run: |
-          version="${GITHUB_REF_NAME#tunnel-v}"
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::태그는 tunnel-v2.0.0처럼 적어야 합니다."; exit 1; }
-          packaging/tunnel/build_all.sh "$version" dist
+          version="${GITHUB_REF_NAME#*-v}"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::태그는 tunnel-v2.0.0이나 linux-v2.0.0처럼 적어야 합니다."; exit 1; }
+          if [[ "$GITHUB_REF_NAME" == tunnel-v* ]]; then
+            packaging/tunnel/build_all.sh "$version" dist
+          else
+            mkdir dist
+            cp "new/peersend_${version}_amd64.deb" "new/peersend_${version}_arm64.deb" dist/ || { echo "::error::태그가 engine/version.py의 버전과 다릅니다."; exit 1; }
+          fi
           (cd dist && sha256sum ./*.deb >SHA256SUMS)
       - name: Publish to gh-pages
         env:
@@ -49,7 +60,7 @@ jobs:
           else
             git worktree add -q --orphan -b gh-pages pages
           fi
-          packaging/tunnel/publish.sh dist pages
+          packaging/apt/publish.sh dist pages
           cd pages
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -60,8 +71,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          title="PeerSend for Linux"
+          [[ "$GITHUB_REF_NAME" == linux-v* ]] || title="PeerSend Tunnel"
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
-            gh release create "$GITHUB_REF_NAME" --verify-tag --latest=false --title "PeerSend Tunnel ${GITHUB_REF_NAME#tunnel-v}" --generate-notes
+            gh release create "$GITHUB_REF_NAME" --verify-tag --latest=false --title "$title ${GITHUB_REF_NAME#*-v}" --generate-notes
           gh release upload "$GITHUB_REF_NAME" dist/* --clobber
 
   # 사용자가 하는 그대로 공개된 주소에서 받아 본다
@@ -71,10 +84,11 @@ jobs:
     steps:
       - name: Install from the public repository
         run: |
-          site=https://rhkr8521.github.io/PeerSend version="${GITHUB_REF_NAME#tunnel-v}"
+          site=https://rhkr8521.github.io/PeerSend version="${GITHUB_REF_NAME#*-v}" package=peersend script=install.sh
+          [[ "$GITHUB_REF_NAME" == linux-v* ]] || { package=peersend-tunnel; script=tunnel.sh; }
           for _ in {1..60}; do
-            if curl -fsSL "$site/repo/dists/stable/main/binary-amd64/Packages" | grep -x "Version: $version" >/dev/null; then break; fi
+            if curl -fsSL "$site/repo/dists/stable/main/binary-amd64/Packages" | grep "/${package}_${version}_amd64.deb" >/dev/null; then break; fi
             sleep 15
           done
-          curl -fsSL "$site/install.sh" | sudo bash
-          [[ "$(peersend-tunnel version)" == "$version" ]]
+          curl -fsSL "$site/$script" | sudo bash
+          [[ "$(dpkg-query -W -f '${Version}' "$package")" == "$version" ]]

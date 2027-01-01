@@ -94,11 +94,10 @@ ${body}
 <div class="device computer"><b>${icon("pc")}${t.pc}</b><small>${t.photos}</small><div class="photos">${"<i></i>".repeat(8)}</div></div>
 <div class="device phone"><b>${icon("phone", 18)}${t.phone}</b><small>${t.receiving}</small><div class="bar"><i></i></div><strong>62%</strong></div>
 <div class="flying card"><b>${icon("file", 18)}${t.file}</b><small>148 MB</small></div></div></div>`;
-  const get = (item) => item.links.length
-    ? item.links.map(([label, link]) => `<a class="button" href="${link}"${label ? "" : ` aria-label="${t.getFor.replace("{}", item.name)}"`}>${label || t.get}</a>`).join("")
-    : `<span class="button off">${t.soon}</span>`;
+  const local = (link) => (link.startsWith("/") ? to(link) : link);
+  const get = (item) => each(item.links, ([label, link]) => `<a class="button" href="${local(link)}"${label ? "" : ` aria-label="${t.getFor.replace("{}", item.name)}"`}>${label || t.get}</a>`);
   // 쓰는 기기에 맞는 단추는 page.js가 고른다
-  const mine = each(downloads.filter((item) => item.links.length), (item) => `<a class="button primary" data-for="${item.os}" href="${item.links.length === 1 ? item.links[0][1] : "#download"}" hidden>${icon("download")}${mobile(item.os) ? item.links[0][0] : t.getFor.replace("{}", item.name)}</a>`);
+  const mine = each(downloads, (item) => `<a class="button primary" data-for="${item.os}" href="${item.links.length === 1 ? local(item.links[0][1]) : "#download"}" hidden>${icon("download")}${mobile(item.os) ? item.links[0][0] : t.getFor.replace("{}", item.name)}</a>`);
 
   page("index", "/", t.title, `<section class="wide hero"><div><h1>${t.hero.join("<br>")}</h1><p>${t.lead.join(" <br>")}</p>
 <div class="line">${mine}<a class="button primary" data-for="other" href="#download">${icon("download")}${t.download}</a><a class="button" data-others href="#download" hidden>${t.others}</a></div></div>
@@ -111,7 +110,9 @@ ${picture}</section>
 <div class="card">${badge(mobile(item.os) ? "phone" : "pc", mobile(item.os))}<div><b>${item.name}</b><small>${t.needs[item.os]}</small></div><div class="get">${get(item)}</div></div>`)}</div>
 <div class="card own"><div class="line">${badge("server")}<div class="grow"><h3>${t.own[0]}</h3><p>${t.own[1]} <a href="${to("/tunnel-server")}">${t.guide}</a></p></div><span class="tag" data-tunnel data-down="${t.down}" role="status" hidden>${t.up}</span></div>${command(install)}</div></section>`);
 
-  document("tunnel-server", t.own[0], `${each(t.steps, ([title, lines, line], index) => `<section class="card step"><span class="number">${index + 1}</span><div class="grow"><h2>${title}</h2>${lines.length > 1 ? `<ul>${each(lines, (item) => `<li>${esc(item)}</li>`)}</ul>` : `<p>${esc(lines[0])}</p>`}${line ? command(line) : ""}</div></section>\n`)}<section class="card"><h2>${t.manage}</h2>${each(t.commands, ([title, line]) => `<div class="manage"><b>${title}</b>${command(line)}</div>`)}</section>`);
+  const guide = (name, title, steps, commands) => document(name, title, `${each(steps, ([title, lines, line], index) => `<section class="card step"><span class="number">${index + 1}</span><div class="grow"><h2>${title}</h2>${lines.length > 1 ? `<ul>${each(lines, (item) => `<li>${esc(item)}</li>`)}</ul>` : `<p>${esc(lines[0])}</p>`}${line ? command(line) : ""}</div></section>\n`)}<section class="card"><h2>${t.manage}</h2>${each(commands, ([title, line]) => `<div class="manage"><b>${title}</b>${command(line)}</div>`)}</section>`);
+  guide("tunnel-server", t.own[0], t.steps, t.commands);
+  guide("linux", t.linux, t.linuxSteps, t.linuxCommands);
   document("notice", t.notice, `<section class="card">${notices.length ? each(notices, (item) => `<article class="notice"><small>${item.date}</small><h2>${esc(item[lang][0])}</h2><p>${esc(item[lang][1])}</p></article>`) : `<p class="empty">${t.noNotice}</p>`}</section>`);
   document("open-source-licenses", t.licenses, each(licenses, ([title, items]) => `<section class="card"><h2>${title[lang] ?? title}</h2><ul class="licenses">${each(items, ([name, license, link]) => `<li><a href="${link}" rel="noreferrer">${esc(name)}</a><span>${esc(license)}</span></li>`)}</ul></section>\n`));
   for (const [name, content] of [["privacy", privacy[lang]], ["terms", terms[lang]]]) {

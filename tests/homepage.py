@@ -7,7 +7,7 @@ import time
 from urllib.parse import urlsplit
 
 base = urlsplit(sys.argv[1])
-PAGES = ["/", "/tunnel-server", "/notice", "/open-source-licenses", "/privacy", "/terms"]
+PAGES = ["/", "/tunnel-server", "/linux", "/notice", "/open-source-licenses", "/privacy", "/terms"]
 
 
 def get(path, **headers):

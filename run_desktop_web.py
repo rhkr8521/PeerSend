@@ -74,6 +74,14 @@ def _configure_embedded_logging() -> None:
         logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
 
+def _clean_environment() -> None:
+    """묶은 프로그램의 라이브러리 경로가 전해지면 브라우저, 파일 고르기 창, 파일 관리자가 열리지 않는다."""
+    if getattr(sys, "frozen", False) and sys.platform == "linux":
+        os.environ.pop("LD_LIBRARY_PATH", None)
+        if original := os.environ.pop("LD_LIBRARY_PATH_ORIG", None):
+            os.environ["LD_LIBRARY_PATH"] = original
+
+
 def _serve_on_mac(server: uvicorn.Server, show: Callable[[], None]) -> None:
     """macOS는 켜져 있는 프로그램을 다시 누르면 새로 실행하지 않고 신호만 보낸다. 그 신호를 받아 화면을 연다."""
     from AppKit import NSApplication, NSObject  # type: ignore[import-not-found]
@@ -108,6 +116,7 @@ def _serve_on_mac(server: uvicorn.Server, show: Callable[[], None]) -> None:
 
 
 def main() -> None:
+    _clean_environment()
     port = int(os.getenv("PEERSEND_WEB_PORT", "8765"))
     # 열려 있던 화면이 다시 켜 달라고 한 것이면 그 화면이 스스로 연결한다
     reconnect = any(arg.startswith(RECONNECT) for arg in sys.argv[1:])

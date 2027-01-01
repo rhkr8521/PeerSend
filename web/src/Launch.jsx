@@ -6,7 +6,7 @@ const files = "https://api-bucket.rhkr8521.com/peersend/download";
 const downloads = [
   { os: "windows", name: "Windows", links: [["", `${files}/windows/x64/PeerSend-Setup.exe`]] },
   { os: "macos", name: "macOS", links: [["Apple", `${files}/macos/arm64/PeerSend.dmg`], ["Intel", `${files}/macos/x64/PeerSend.dmg`]] },
-  { os: "linux", name: "Linux", links: [] },
+  { os: "linux", name: "Linux", links: [["", "https://www.peersend.kro.kr/linux"]] },
   { os: "android", name: "Android", links: [["Google Play", "https://play.google.com/store/apps/details?id=com.rhkr8521.p2ptransfer"]] },
   { os: "ios", name: "iPhone · iPad", links: [["App Store", "https://apps.apple.com/app/id6761671034"]] },
 ];
@@ -35,11 +35,11 @@ export default function Launch() {
       </section>
       <h2>{t.launch.others}</h2>
       <div className="systems">
-        {downloads.filter((item) => item !== mine || !item.links.length).map((item) => (
+        {downloads.filter((item) => item !== mine).map((item) => (
           <div key={item.os} className="card line">
             <span className={`badge ${["android", "ios"].includes(item.os) ? "orange" : ""}`}><Icon name={["android", "ios"].includes(item.os) ? "phone" : "pc"} size={22} /></span>
             <b className="grow">{item.name}</b>
-            {item.links.length ? item.links.map(([label, link]) => <a key={link} className="button small" href={link}>{label || t.launch.download}</a>) : <small>{t.launch.soon}</small>}
+            {item.links.map(([label, link]) => <a key={link} className="button small" href={link}>{label || t.launch.download}</a>)}
           </div>
         ))}
       </div>

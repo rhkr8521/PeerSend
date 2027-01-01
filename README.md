@@ -17,12 +17,22 @@ Send files straight between computers and phones. No account, no cloud storage, 
 | `homepage/` | Homepage |
 | `docs/protocol.md` | How the devices talk to each other |
 
+## Linux
+
+Ubuntu 22.04 or newer and Debian 12 or newer, 64-bit x86 or ARM:
+
+```bash
+sudo bash -c "$(wget -qO- https://rhkr8521.github.io/PeerSend/install.sh)"
+```
+
+Later versions arrive with `sudo apt update && sudo apt install peersend`. If ufw is on, `sudo ufw allow PeerSend` lets nearby devices send to the computer.
+
 ## Your own tunnel server
 
 PeerSend works with the public server out of the box. To run your own, you need a server with Debian 11 or Ubuntu 20.04 or newer, a domain whose DNS points to it, and TCP 443 open.
 
 ```bash
-sudo bash -c "$(curl -fsSL https://rhkr8521.github.io/PeerSend/install.sh)"
+sudo bash -c "$(curl -fsSL https://rhkr8521.github.io/PeerSend/tunnel.sh)"
 ```
 
 The setup asks for the domain and whether an access key is needed. The HTTPS certificate is issued and renewed automatically. The server passes encrypted bytes along and cannot read or store the files.
@@ -50,7 +60,7 @@ python run_desktop_web.py
 
 `packaging/windows`, `packaging/macos` and `packaging/linux` build the installable programs. Every pull request builds them and starts them once with `tests/smoke_program.py`.
 
-Pushing a tag such as `tunnel-v2.0.0` tests the tunnel server, publishes it to the APT repository on GitHub Pages and installs it from there once to check. It needs the repository secret `APT_GPG_PRIVATE_KEY`.
+Pushing a tag such as `tunnel-v2.0.0` (tunnel server) or `linux-v2.0.0` (PeerSend for Linux, same version as `engine/version.py`) runs every test, publishes the package to the APT repository on GitHub Pages and installs it from there once to check. It needs the repository secret `APT_GPG_PRIVATE_KEY`.
 
 ## License
 

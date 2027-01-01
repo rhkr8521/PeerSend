@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 사용법: packaging/tunnel/apt_repo.sh <.deb 폴더> <저장소 폴더>
+# 사용법: packaging/apt/apt_repo.sh <.deb 폴더> <저장소 폴더>
 #
 # .deb를 APT 저장소에 더하고 색인을 다시 만들어 서명한다. 같은 파일로 다시 실행해도 된다.
 set -euo pipefail
@@ -30,6 +30,9 @@ for deb in "${debs[@]}"; do
   done
   cp "$deb" "$target"
   echo "[INFO] added ${target##*/}"
+  # GitHub Pages는 1GB까지라 오래된 버전은 지운다. 방금 전 색인으로 받는 사람을 위해 세 개는 남긴다
+  for old in "$dir"/*_"$arch".deb; do printf '%s %s\n' "$(dpkg-deb -f "$old" Version)" "$old"; done |
+    sort -rV | tail -n +4 | cut -d' ' -f2- | while IFS= read -r old; do rm -f "$old"; done
 done
 
 cd "$REPO"
