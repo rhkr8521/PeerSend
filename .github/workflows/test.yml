@@ -93,6 +93,14 @@ jobs:
           echo "$ANDROID_HOME/platform-tools" >>"$GITHUB_PATH"
           echo "KERNEL==\"kvm\", GROUP=\"kvm\", MODE=\"0666\", OPTIONS+=\"static_node=kvm\"" | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: gradle-${{ matrix.api }}-${{ hashFiles('Android/**/*.gradle*', 'Android/gradle/**') }}
+          restore-keys: gradle-${{ matrix.api }}-
       - name: Start a phone
         run: |
           export ANDROID_AVD_HOME="$RUNNER_TEMP/avd" # 만드는 쪽과 켜는 쪽이 찾는 폴더가 다를 수 있다
@@ -156,10 +164,8 @@ jobs:
           set -o pipefail
           xcodebuild build-for-testing -project iOS/PeerSend/PeerSend.xcodeproj -scheme PeerSend -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/derived" CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= | grep -E "error|warning: |BUILD|\*\*" | sort -u
           TEST_RUNNER_PEERSEND_SHOTS="$RUNNER_TEMP/shots" xcodebuild test-without-building -project iOS/PeerSend/PeerSend.xcodeproj -scheme PeerSend -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/derived" -only-testing:PeerSendTests -testLanguage ko -testRegion KR | tail -40
-      - name: Programs find each other
-        run: |
-          log stream --predicate 'eventMessage CONTAINS[c] "local network"' --style compact >network.log 2>/dev/null &
-          python tests/nearby_mac.py || { echo "== as root"; sudo "$(which python)" tests/nearby_mac.py; tail -20 network.log; sw_vers; exit 1; }
+      - name: Programs find each other # macOS는 허락받지 않은 프로그램의 로컬 네트워크를 막으므로 root로 한다
+        run: sudo "$(which python)" tests/nearby_mac.py
       - name: Real transfer on the phone
         run: python tests/ios_device.py "$DEVICE" -derivedDataPath "$RUNNER_TEMP/derived" -resultBundlePath "$RUNNER_TEMP/result.xcresult"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

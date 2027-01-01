@@ -44,7 +44,9 @@ class Computer:
     def __init__(self, folder, *options):
         self.inbox = folder / "inbox"
         self.inbox.mkdir(parents=True)
-        command = [sys.executable, str(ROOT / "tests/peer.py"), str(self.inbox), *options]
+        # macOS는 허락받지 않은 프로그램의 로컬 네트워크를 막는다
+        root = ["sudo", "-n"] if "--near" in options and sys.platform == "darwin" else []
+        command = [*root, sys.executable, str(ROOT / "tests/peer.py"), str(self.inbox), *options]
         self.process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
         self._output = Output(self.process)
 
@@ -79,5 +81,6 @@ class Bench:
         return self._extra[-1]
 
     def close(self):
-        for process in [self._relay, self.computer.process, *(extra.process for extra in self._extra)]:
-            process.kill()
+        self._relay.kill()
+        for computer in [self.computer, *self._extra]:
+            computer.process.stdin.close()  # 입력이 끝나면 스스로 끝낸다
