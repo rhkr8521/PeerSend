@@ -107,14 +107,12 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}/NSIS/makensis.exe")) { choco install nsis -y --no-progress }
           packaging/windows/build_standalone_windows.ps1
-          if (-not (Test-Path dist/windows/PeerSend-Setup.exe)) {
-            choco install innosetup -y --no-progress
-            packaging/windows/build_standalone_windows.ps1
-          }
-          $setup = Start-Process dist/windows/PeerSend-Setup.exe "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/DIR=C:\PeerSendTest" -Wait -PassThru
-          if ($setup.ExitCode) { throw "setup failed: $($setup.ExitCode)" }
-          python tests/smoke_program.py C:/PeerSendTest/PeerSend.exe
+      - name: Windows install, update, uninstall
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: packaging/windows/test_installer.ps1
       - name: macOS
         if: runner.os == 'macOS'
         run: |
