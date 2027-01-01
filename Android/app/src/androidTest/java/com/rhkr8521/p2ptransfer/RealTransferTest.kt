@@ -80,8 +80,8 @@ class RealTransferTest {
             press(t.see)
             compose.waitUntil(20_000) { state.received.size == if (way == "tunnel") 1 else 2 }
             val file = state.received.first()
+            tab(t.send) // 알리고 나면 다음 요청이 와서 화면을 가린다
             tell("saved $way ${file.sender} ${digest(resolver.openInputStream(android.net.Uri.parse(file.uri))!!.readBytes())}")
-            tab(t.send)
         }
 
         share("from-phone.bin", ByteArray(20_000_003) { (it * 7).toByte() })

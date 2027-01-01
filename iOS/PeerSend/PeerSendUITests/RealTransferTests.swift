@@ -62,8 +62,8 @@ final class RealTransferTests: XCTestCase {
             try press("받기")
             try press("보기")
             try wait(app.buttons.matching(NSPredicate(format: "label CONTAINS 'from-computer'")).firstMatch)
+            try press("tab0") // 알리고 나면 다음 요청이 와서 화면을 가린다
             try tell("saved \(way)")
-            try press("tab0")
         }
 
         try pickPhotos(2)
