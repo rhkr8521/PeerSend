@@ -67,7 +67,8 @@ CHECK
 # SYS_PTRACE: 실제 PC의 root처럼 다른 사용자의 프로그램을 확인할 수 있게 한다
 failed=0 web=18800
 for image in "$@"; do
-  if docker run --rm --network host --cap-add SYS_PTRACE -e SITE="http://127.0.0.1:$port" -e PORT="$((++web))" -v "$WORK/check.sh:/check.sh:ro" "$image" bash /check.sh; then echo "[OK] $image"; else echo "[ERR] $image" >&2; exit 1; fi &
+  web=$((web + 1))  # 네트워크를 함께 쓰므로 포트가 달라야 한다
+  if docker run --rm --network host --cap-add SYS_PTRACE -e SITE="http://127.0.0.1:$port" -e PORT="$web" -v "$WORK/check.sh:/check.sh:ro" "$image" bash /check.sh; then echo "[OK] $image"; else echo "[ERR] $image" >&2; exit 1; fi &
 done
 for job in $(jobs -p); do [[ "$job" == "$server" ]] || wait "$job" || failed=1; done
 exit "$failed"
