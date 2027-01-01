@@ -50,7 +50,8 @@ def main():
         request = computer.event("request")["value"]
         assert request["os"] == "android" and request["remote"], request
         computer.tell(answer=True)
-        assert [digest(path) for path in computer.inbox.iterdir()] == [said("sent")[1]]
+        sent = said("sent")[1]
+        assert [digest(path) for path in computer.inbox.iterdir()] == [sent]
         print("ok sent by the phone", flush=True)
     finally:
         output, _ = test.communicate(timeout=180)
