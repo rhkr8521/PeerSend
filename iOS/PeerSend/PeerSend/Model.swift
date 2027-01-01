@@ -76,7 +76,10 @@ final class Model: ObservableObject, Actions {
     init() {
         files = Files(bookmark: preferences.folder) { [weak self] in Task { await self?.refreshReceived() } }
         engine = Engine(store: files, os: Self.os, name: { [preferences] in preferences.name })
-        discovery = Discovery { [weak self] in (self?.state.peers, self?.state.blocked) = ($0, $1) }
+        discovery = Discovery { [weak self] peers, blocked in
+            self?.state.peers = peers
+            self?.state.blocked = blocked
+        }
         engine.changed = { [weak self] in self?.follow() }
         engine.finished = { [weak self] in self?.ended($0) }
         showSettings()

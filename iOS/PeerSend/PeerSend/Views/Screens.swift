@@ -158,7 +158,7 @@ private struct SendScreen: View {
         let on = peer.id == picked
         return Button { picked = peer.id } label: {
             HStack(spacing: 13) {
-                Badge(glyph: .device(peer.os), orange: .device(peer.os) == .phone)
+                Badge(glyph: .device(peer.os), orange: Glyph.device(peer.os) == .phone)
                 Labels(title: peer.name, detail: Texts.systems[peer.os])
                 if on { Icon(.check, 22) }
             }

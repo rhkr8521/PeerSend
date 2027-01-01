@@ -95,10 +95,16 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Start a phone
         run: |
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd" # 만드는 쪽과 켜는 쪽이 찾는 폴더가 다를 수 있다
+          mkdir -p "$ANDROID_AVD_HOME"
+          df -h / /mnt
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
           "$tools/sdkmanager" emulator "system-images;android-${{ matrix.api }};google_apis;x86_64" >/dev/null
           echo no | "$tools/avdmanager" create avd -n phone -d pixel_6 -k "system-images;android-${{ matrix.api }};google_apis;x86_64"
           nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >emulator.log 2>&1 &
+          sleep 15
+          cat emulator.log
+          pgrep -f qemu-system >/dev/null
       - name: Build and test
         if: matrix.api == 35
         working-directory: Android
@@ -114,6 +120,8 @@ jobs:
           adb install -r Android/app/build/outputs/apk/debug/app-debug.apk
           adb install -r Android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           python tests/android_device.py
+      - if: failure()
+        run: tail -50 emulator.log
 
   ios:
     runs-on: macos-15

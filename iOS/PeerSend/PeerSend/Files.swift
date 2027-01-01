@@ -137,17 +137,19 @@ final class Files: Store, @unchecked Sendable {
         let folder = lock.withLock { chosen } ?? Self.documents
         let base = URL(fileURLWithPath: name)
         var target = folder.appendingPathComponent(name)
-        for count in 1... where Self.manager.fileExists(atPath: target.path) { // 이미 있는 파일은 덮어쓰지 않는다
-            let suffix = base.pathExtension.isEmpty ? "" : ".\(base.pathExtension)"
+        let suffix = base.pathExtension.isEmpty ? "" : ".\(base.pathExtension)"
+        var count = 1
+        while Self.manager.fileExists(atPath: target.path) { // 이미 있는 파일은 덮어쓰지 않는다
             target = folder.appendingPathComponent("\(name.dropLast(suffix.count)) (\(count))\(suffix)")
-            if !Self.manager.fileExists(atPath: target.path) { break }
+            count += 1
         }
         var failed: NSError?
         var problem: Error?
         NSFileCoordinator().coordinate(writingItemAt: target, error: &failed) { actual in
             do { try Self.manager.moveItem(at: path, to: actual) } catch { problem = error }
         }
-        if let problem = problem ?? failed { throw problem }
+        if let problem { throw problem }
+        if let failed { throw failed }
         remember { $0.append(Entry(path: target.path, sender: sender, time: Date())) }
         changed()
     }
@@ -169,7 +171,7 @@ final class Files: Store, @unchecked Sendable {
         func place(_ path: String) -> String { path.range(of: "/Documents/").map { String(path[$0.upperBound...]) } ?? path }
         let notes = Dictionary(known.map { (place($0.path), $0) }, uniquingKeysWith: { $1 })
         let keys: Set<URLResourceKey> = [.isRegularFileKey, .fileSizeKey, .contentTypeKey, .creationDateKey]
-        func item(_ url: URL, _ note: Entry?) -> Received? {
+        func describe(_ url: URL, _ note: Entry?) -> Received? {
             guard let values = try? url.resourceValues(forKeys: keys), values.isRegularFile == true else { return nil }
             return Received(url: url, size: Int64(values.fileSize ?? 0), media: values.contentType.map(Self.isMedia) ?? false, video: values.contentType?.conforms(to: .movie) ?? false,
                             sender: note?.sender ?? "", time: note?.time ?? values.creationDate ?? .distantPast)
@@ -177,10 +179,10 @@ final class Files: Store, @unchecked Sendable {
         var result: [Received] = []
         let inside = Self.manager.enumerator(at: Self.documents, includingPropertiesForKeys: Array(keys), options: [.skipsHiddenFiles, .skipsPackageDescendants])
         while let url = inside?.nextObject() as? URL {
-            if url.lastPathComponent == "Inbox" { inside?.skipDescendants() } else if let item = item(url, notes[place(url.path)]) { result.append(item) }
+            if url.lastPathComponent == "Inbox" { inside?.skipDescendants() } else if let item = describe(url, notes[place(url.path)]) { result.append(item) }
         }
         if let folder {
-            result += known.filter { $0.path.hasPrefix(folder.path + "/") }.compactMap { item(URL(fileURLWithPath: $0.path), $0) }
+            result += known.filter { $0.path.hasPrefix(folder.path + "/") }.compactMap { describe(URL(fileURLWithPath: $0.path), $0) }
         }
         return result.sorted { $0.time > $1.time }
     }
