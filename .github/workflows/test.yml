@@ -156,6 +156,10 @@ jobs:
           set -o pipefail
           xcodebuild build-for-testing -project iOS/PeerSend/PeerSend.xcodeproj -scheme PeerSend -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/derived" CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= | grep -E "error|warning: |BUILD|\*\*" | sort -u
           TEST_RUNNER_PEERSEND_SHOTS="$RUNNER_TEMP/shots" xcodebuild test-without-building -project iOS/PeerSend/PeerSend.xcodeproj -scheme PeerSend -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/derived" -only-testing:PeerSendTests -testLanguage ko -testRegion KR | tail -40
+      - name: Programs find each other
+        run: |
+          log stream --predicate 'eventMessage CONTAINS[c] "local network"' --style compact >network.log 2>/dev/null &
+          python tests/nearby_mac.py || { echo "== as root"; sudo "$(which python)" tests/nearby_mac.py; tail -20 network.log; sw_vers; exit 1; }
       - name: Real transfer on the phone
         run: python tests/ios_device.py "$DEVICE" -derivedDataPath "$RUNNER_TEMP/derived" -resultBundlePath "$RUNNER_TEMP/result.xcresult"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
