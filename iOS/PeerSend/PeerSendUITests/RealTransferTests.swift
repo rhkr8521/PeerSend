@@ -30,7 +30,7 @@ final class RealTransferTests: XCTestCase {
         try press("사진·동영상")
         let photos = app.scrollViews.otherElements.images.matching(NSPredicate(format: "label CONTAINS[c] '사진' OR label CONTAINS[c] 'photo'"))
         try wait(photos.firstMatch)
-        for at in 0..<count { photos.element(boundBy: at).tap() }
+        for at in 0..<count { photos.element(boundBy: at).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() } // 다른 프로세스의 창이라 tap()은 누르지 못한다
         let add = app.buttons.matching(NSPredicate(format: "label IN {'추가', 'Add', '완료', 'Done'}")).firstMatch
         try wait(add)
         add.tap()
