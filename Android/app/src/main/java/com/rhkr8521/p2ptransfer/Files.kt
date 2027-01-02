@@ -31,10 +31,10 @@ data class Received(val uri: String, val name: String, val size: Long, val type:
 
 private fun typeOf(name: String) = MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase()) ?: "application/octet-stream"
 
-/** 사진.jpg, 사진 (1).jpg, 사진 (2).jpg … */
+/** 사진.jpg, 사진 (1).jpg … 사진 (9).jpg. 모두 안 되면 겹치지 않게 시각을 붙인다. */
 internal fun otherNames(name: String): Sequence<String> {
     val stem = name.substringBeforeLast('.', name).ifEmpty { name }
-    return sequenceOf(name) + (1..20).asSequence().map { "$stem ($it)${name.removePrefix(stem)}" }
+    return sequenceOf(name) + ((1L..9L).asSequence() + sequence { yield(System.currentTimeMillis()) }).map { "$stem ($it)${name.removePrefix(stem)}" }
 }
 
 /** 받은 파일을 저장하고, 무엇을 받았는지 기억한다. */
