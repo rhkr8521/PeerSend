@@ -82,12 +82,13 @@ class Model(private val app: App) : DefaultLifecycleObserver {
     private val preferences = Preferences(app)
     private val files = Files(app, preferences) { scope.launch { refreshReceived() } }
     private val engine = Engine(files, "android", { preferences.name })
-    private val discovery = Discovery(app, { preferences.name }, "android") { peers -> _state.update { it.copy(peers = peers) } }
+    private val discovery = Discovery(app, { preferences.name }, "android") { peers -> scope.launch { _state.update { it.copy(peers = peers) } } }
     private val notifications = Notifications(app)
     private val _state = MutableStateFlow(State())
     val state = _state.asStateFlow()
     private var listener: TunnelListener? = null
-    private var port = 0
+    internal var port = 0
+        private set
     private var leaving: Job? = null
     private var visible = false
     private var sending = emptySet<Outgoing>()

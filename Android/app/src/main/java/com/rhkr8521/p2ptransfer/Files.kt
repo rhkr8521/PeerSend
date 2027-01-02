@@ -31,6 +31,12 @@ data class Received(val uri: String, val name: String, val size: Long, val type:
 
 private fun typeOf(name: String) = MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase()) ?: "application/octet-stream"
 
+/** 사진.jpg, 사진 (1).jpg, 사진 (2).jpg … */
+internal fun otherNames(name: String): Sequence<String> {
+    val stem = name.substringBeforeLast('.', name).ifEmpty { name }
+    return sequenceOf(name) + (1..20).asSequence().map { "$stem ($it)${name.removePrefix(stem)}" }
+}
+
 /** 받은 파일을 저장하고, 무엇을 받았는지 기억한다. */
 class Files(private val context: Context, private val preferences: Preferences, private val changed: () -> Unit) : Store {
     private val resolver = context.contentResolver
@@ -50,15 +56,20 @@ class Files(private val context: Context, private val preferences: Preferences, 
         val uri = if (folder != null) {
             DocumentFile.fromTreeUri(context, folder.toUri())?.createFile(type, file.name)?.uri
         } else {
-            resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, ContentValues().apply {
-                put(MediaStore.MediaColumns.DISPLAY_NAME, file.name)
-                put(MediaStore.MediaColumns.MIME_TYPE, type)
-                put(MediaStore.MediaColumns.RELATIVE_PATH, FOLDER)
-                put(MediaStore.MediaColumns.IS_PENDING, 1) // 다 받기 전에는 다른 앱에 보이지 않는다
-            })
+            // Android 10은 다른 앱이 지운 파일을 목록에 남겨 두기도 한다. 그러면 같은 이름으로 만들 수 없다
+            otherNames(file.name).firstNotNullOfOrNull { insert(it, type) }
         } ?: throw IOException("cannot create ${file.name}")
         return Saving(uri, file, type, folder == null)
     }
+
+    private fun insert(name: String, type: String): Uri? = runCatching {
+        resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+            put(MediaStore.MediaColumns.MIME_TYPE, type)
+            put(MediaStore.MediaColumns.RELATIVE_PATH, FOLDER)
+            put(MediaStore.MediaColumns.IS_PENDING, 1) // 다 받기 전에는 다른 앱에 보이지 않는다
+        })
+    }.getOrNull()
 
     private inner class Saving(private val uri: Uri, private val file: FileItem, private val type: String, private val shared: Boolean) : Part {
         private val output = try {

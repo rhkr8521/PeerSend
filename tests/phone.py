@@ -13,16 +13,24 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 
+def free_port():
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
+
+
 class Output:
     """나오는 글을 한 줄씩 기다린다."""
 
     def __init__(self, process):
         self.process = process
+        self.seen = []
         self._found = queue.Queue()
         threading.Thread(target=self._read, daemon=True).start()
 
     def _read(self):
         for line in self.process.stdout:
+            self.seen.append(f"{time.strftime('%H:%M:%S')} {line.rstrip()}")
             self._found.put(line.rstrip("\n"))
         self._found.put(None)
 
@@ -50,6 +58,10 @@ class Computer:
         self.process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
         self._output = Output(self.process)
 
+    @property
+    def seen(self):
+        return self._output.seen
+
     def event(self, name):
         def match(line):
             value = json.loads(line)
@@ -64,9 +76,7 @@ class Computer:
 class Bench:
     def __init__(self):
         self.folder = Path(tempfile.mkdtemp())
-        with socket.socket() as probe:
-            probe.bind(("127.0.0.1", 0))
-            self.port = probe.getsockname()[1]
+        self.port = free_port()
         self.server = f"127.0.0.1:{self.port}"
         self._relay = subprocess.Popen([os.environ["PEERSEND_TUNNEL_BIN"], "serve"], stderr=subprocess.DEVNULL,
                                        env={"LISTEN": self.server, "TLS": "off", "ACCESS_KEY": "", "RUNTIME_DIRECTORY": str(self.folder)})

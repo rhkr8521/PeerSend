@@ -9,13 +9,11 @@ import android.provider.MediaStore
 import android.util.Log
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
@@ -33,23 +31,53 @@ import org.junit.Rule
 import org.junit.Test
 import java.io.InputStream
 import java.io.OutputStream
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.Socket
 import java.security.DigestInputStream
 import java.security.MessageDigest
+import kotlin.concurrent.thread
 
 /** 진짜 기기에서 앱을 눌러 보며 PC와 주고받는다. tests/android_device.py가 PC 쪽을 맡아 실행한다. */
-@OptIn(ExperimentalTestApi::class)
 class RealTransferTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
     private val arguments = InstrumentationRegistry.getArguments()
     private val resolver get() = compose.activity.contentResolver
     private val t = Texts.current()
-    private val state get() = (compose.activity.application as App).model.state.value
+    private val model get() = (compose.activity.application as App).model
+    private val state get() = model.state.value
 
     private fun tell(message: String) = Log.i("PeerSendTest", message)
-    private fun wait(text: String, limit: Long = 40_000) = compose.waitUntilAtLeastOneExists(hasText(text), limit)
-    private fun tab(text: String) = compose.onNode(hasText(text) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
-    private fun press(text: String) = compose.onNodeWithText(text).performClick()
+    private fun wait(text: String, limit: Long = 40_000, part: Boolean = false) = wait(hasText(text, part), limit)
+    private fun wait(what: SemanticsMatcher, limit: Long = 40_000) = explained(what.description) {
+        compose.waitUntil(limit) {
+            try {
+                compose.onAllNodes(what).fetchSemanticsNodes().isNotEmpty()
+            } catch (_: IllegalStateException) { // 화면이 바뀌는 동안에는 잠깐 아무것도 없다
+                false
+            }
+        }
+    }
+
+    /** 기다려도 나오지 않으면 그때 앱이 무엇을 하고 있었는지 남긴다. */
+    private fun explained(what: String, work: () -> Unit) = try {
+        work()
+    } catch (error: Throwable) {
+        state.run { tell("stuck waiting for $what: transfer=$transfer request=${request?.id} notice=$notice adding=$adding files=${files.size} received=${received.size} tunnel=$tunnel") }
+        for ((thread, frames) in Thread.getAllStackTraces()) {
+            if (thread.name == "main" || frames.any { "rhkr8521" in it.className }) tell("stuck ${thread.name} ${thread.state}: ${frames.take(14).joinToString(" < ") { "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}" }}")
+        }
+        throw error
+    }
+
+    private fun press(what: SemanticsMatcher) {
+        wait(what)
+        compose.onNode(what).performClick()
+    }
+
+    private fun tab(text: String) = press(hasText(text) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+    private fun press(text: String) = press(hasText(text))
 
     /** 메모리가 적은 기기에서도 시험할 수 있게 조금씩 읽는다. */
     private fun digest(input: InputStream) = MessageDigest.getInstance("SHA-256").let { hash ->
@@ -66,9 +94,25 @@ class RealTransferTest {
         compose.activity.runOnUiThread {
             compose.activity.startActivity(Intent(compose.activity, MainActivity::class.java).setAction(Intent.ACTION_SEND).setType("*/*").putExtra(Intent.EXTRA_STREAM, uri))
         }
-        compose.waitUntilAtLeastOneExists(hasText(name.substringBefore('.'), substring = true), 20_000)
+        wait(name.substringBefore('.'), 60_000, part = true) // 막 켠 기기는 파일을 늦게 열어 줄 때가 있다
         compose.waitUntil(20_000) { !state.adding }
         return uri
+    }
+
+    /** 앱은 암호화하지 않은 서버를 자기 기기 안에서만 쓴다. 기기 안의 주소를 PC로 이어 준다. */
+    private fun bridge(port: Int, host: String) {
+        val local = ServerSocket(port, 50, InetAddress.getByName("127.0.0.1"))
+        thread(isDaemon = true) {
+            while (true) {
+                val inside = local.accept()
+                val outside = Socket(host, port)
+                for ((from, to) in listOf(inside to outside, outside to inside)) thread(isDaemon = true) {
+                    runCatching { from.getInputStream().copyTo(to.getOutputStream()) }
+                    runCatching { to.close() }
+                    runCatching { from.close() }
+                }
+            }
+        }
     }
 
     @Test
@@ -76,6 +120,7 @@ class RealTransferTest {
         val server = arguments.getString("server")
         val code = arguments.getString("code")
         assumeTrue(server != null && code != null)
+        arguments.getString("host")?.let { bridge(server!!.substringAfter(':').toInt(), it) }
         tab(t.settings)
         compose.onAllNodesWithText(t.change)[2].performClick()
         press(t.ownServer)
@@ -84,16 +129,18 @@ class RealTransferTest {
         tab(t.send)
         tab(t.far)
         wait(t.myCode)
-        tell("code ${state.tunnel.code}")
+        tell("code ${state.tunnel.code} ${model.port}") // 37021을 다른 앱이 쓰고 있으면 다른 포트를 연다
 
+        var last: String? = null
         for (way in listOf("tunnel", "direct")) { // PC가 터널로 한 번, 바로 한 번 보낸다
             wait(t.accept)
             tell("request")
             press(t.accept)
             wait(t.see, 90_000)
             press(t.see)
-            compose.waitUntil(20_000) { state.received.size == if (way == "tunnel") 1 else 2 }
+            explained("the saved file") { compose.waitUntil(20_000) { state.received.firstOrNull().let { it != null && it.uri != last } } }
             val file = state.received.first()
+            last = file.uri
             tab(t.send) // 알리고 나면 다음 요청이 와서 화면을 가린다
             tell("saved $way ${file.sender} ${digest(resolver.openInputStream(Uri.parse(file.uri))!!)}")
         }
