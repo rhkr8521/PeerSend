@@ -1,5 +1,6 @@
-; makensis -DVERSION=2.0.0 -DSOURCE=<PyInstaller 결과 폴더의 절대 경로> -DOUTPUT=<PeerSend-Setup.exe의 절대 경로> installer.nsi
+﻿; makensis -DVERSION=2.0.0 -DSOURCE=<PyInstaller 결과 폴더의 절대 경로> -DOUTPUT=<PeerSend-Setup.exe의 절대 경로> installer.nsi
 ; 조용히 설치: PeerSend-Setup.exe /S
+; 이 파일은 BOM이 있는 UTF-8로 저장한다. BOM이 없으면 Windows의 makensis가 한글을 깨뜨린다
 Unicode true
 !include "MUI2.nsh"
 !include "x64.nsh"
