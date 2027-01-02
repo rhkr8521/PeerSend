@@ -113,6 +113,37 @@ func TestRelaysBothWays(t *testing.T) {
 	}
 }
 
+func TestChecksAreNotCounted(t *testing.T) {
+	relay, url := start(t, "", nil)
+	listener := open(t, url, message{T: "listen", Check: true})
+	code := expect(t, listener, "ready").Code
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	sender, receiver := join(t, url, listener, code)
+	for _, pair := range [][2]*websocket.Conn{{sender, receiver}, {receiver, sender}} {
+		_ = pair[0].Write(ctx, websocket.MessageBinary, make([]byte, 1024))
+		if _, body, err := pair[1].Read(ctx); err != nil || len(body) != 1024 {
+			t.Fatal(len(body), err)
+		}
+	}
+	if s := relay.Status(); s.Devices != 0 || s.Sessions != 0 || s.Served != 0 || s.Bytes != 0 {
+		t.Fatalf("%+v", s)
+	}
+	// 세지 않는 길로 파일을 보낼 수는 없다
+	_ = sender.Write(ctx, websocket.MessageBinary, make([]byte, maxCheck))
+	if _, body, err := receiver.Read(ctx); err == nil {
+		t.Fatal("relayed", len(body))
+	}
+	// 코드를 넣는 쪽이 적은 것은 믿지 않는다
+	normal := open(t, url, message{T: "listen"})
+	visitor := open(t, url, message{T: "connect", Code: expect(t, normal, "ready").Code, Check: true})
+	expect(t, open(t, url, message{T: "join", ID: expect(t, normal, "incoming").ID, Check: true}), "joined")
+	expect(t, visitor, "joined")
+	if s := relay.Status(); s.Devices != 1 || s.Served != 1 {
+		t.Fatalf("%+v", s)
+	}
+}
+
 func TestClosingOneSideClosesTheOther(t *testing.T) {
 	_, url := start(t, "", nil)
 	listener := open(t, url, message{T: "listen"})
