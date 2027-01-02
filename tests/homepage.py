@@ -8,11 +8,11 @@ import time
 from urllib.parse import urlsplit
 
 base = urlsplit(sys.argv[1])
-PAGES = ["/", "/tunnel-server", "/linux", "/notice", "/open-source-licenses", "/privacy", "/terms"]
+PAGES = ["/", "/status", "/tunnel-server", "/linux", "/notice", "/open-source-licenses", "/privacy", "/terms"]
 
 
 def get(path, **headers):
-    connection = http.client.HTTPConnection(base.hostname, base.port, timeout=10)
+    connection = (http.client.HTTPSConnection if base.scheme == "https" else http.client.HTTPConnection)(base.hostname, base.port, timeout=10)
     connection.request("GET", path, headers={name.replace("_", "-"): value for name, value in headers.items()})
     answer = connection.getresponse()
     return answer, answer.read()
@@ -66,4 +66,14 @@ answer, body = get("/version.json")
 assert answer.headers["Cache-Control"] == "no-cache" and re.fullmatch(r"\d+\.\d+\.\d+", json.loads(body)["version"]), body
 answer, _ = get("/download")
 assert answer.status == 302 and answer.headers["Location"] == "/#download"
+# 켜지면 바로 공개 터널을 확인하고 기록한다. 기록의 원본은 내려 주지 않는다
+for _ in range(60):
+    answer, body = get("/status.json", Accept_Encoding="identity")
+    if answer.status == 200:
+        break
+    time.sleep(0.5)
+state = json.loads(body)
+assert state["now"] == "up" and len(state["days"]) == 90 and time.time() * 1000 - state["checked"] < 300_000, state
+assert answer.headers["Cache-Control"] == "no-cache" and answer.headers["Content-Type"] == "application/json"
+assert get("/history.json")[0].status == get("/public/status.json")[0].status == 404
 print("ok", len(PAGES) * 2, "pages,", len(seen), "links")

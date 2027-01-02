@@ -217,9 +217,20 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: tunnel/go.mod
+          cache-dependency-path: tunnel/go.sum
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
       - run: |
+          go build -C tunnel -o "$RUNNER_TEMP/peersend-tunnel" .
+          export PEERSEND_TUNNEL_BIN="$RUNNER_TEMP/peersend-tunnel"
+          python3 tests/status.py
+          RUNTIME_DIRECTORY="$RUNNER_TEMP" LISTEN=127.0.0.1:8443 TLS=off "$PEERSEND_TUNNEL_BIN" serve &
           docker build -q -t homepage homepage
-          docker run -d -p 127.0.0.1:3000:3000 homepage
+          docker run -d --network host -e TUNNEL=http://127.0.0.1:8443 homepage
           python3 tests/homepage.py http://127.0.0.1:3000
 
   programs:

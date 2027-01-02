@@ -32,13 +32,12 @@ document.addEventListener("click", (event) => { if (!menu.contains(event.target)
 document.addEventListener("keydown", (event) => { if (event.key === "Escape") menu.open = false; });
 one("[data-year]").textContent = new Date().getFullYear();
 
+// 확인한 결과가 오래되었으면 아무것도 보여 주지 않는다
 const tunnel = one("[data-tunnel]");
 if (tunnel) {
-  fetch("https://tunnel.peersend.rhkr8521.com/healthz", { credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(6000) })
-    .then((answer) => answer.ok).catch(() => false)
-    .then((up) => {
-      if (!up && !navigator.onLine) return;
-      if (!up) { tunnel.textContent = tunnel.dataset.down; tunnel.classList.add("bad"); }
-      tunnel.hidden = false;
-    });
+  fetch("/status.json", { signal: AbortSignal.timeout(6000) }).then((answer) => answer.json()).then(({ checked, now }) => {
+    if (Date.now() - checked > 5 * 60_000) return;
+    if (now !== "up") { tunnel.textContent = now === "server" ? tunnel.dataset.down : tunnel.dataset.relay; tunnel.classList.add("bad"); }
+    tunnel.hidden = false;
+  }).catch(() => {});
 }

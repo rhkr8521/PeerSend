@@ -83,7 +83,7 @@ jobs:
         run: |
           unset DOCKER_HOST DOCKER_TLS_CERTDIR
           HOST_PORT="${HOMEPAGE_PORT:-8082}"
-          docker run -d --name "$CONTAINER" --restart unless-stopped -e TZ=Asia/Seoul -p ${HOST_PORT}:3000 "$IMAGE"
+          docker run -d --name "$CONTAINER" --restart unless-stopped -e TZ=Asia/Seoul -v peersend_status:/data -p ${HOST_PORT}:3000 "$IMAGE"
 
       - name: Prune old images
         run: |

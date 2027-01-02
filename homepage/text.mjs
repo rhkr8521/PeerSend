@@ -63,7 +63,15 @@ export const text = {
     safe: ["보내는 기기에서 잠그고, 받는 기기에서 엽니다", "터널 서버는 암호화된 데이터를 전달만 하고 저장하지 않습니다."],
     needs: { windows: "10 이상", macos: "Apple 칩 · Intel", linux: "Ubuntu · Debian", android: "10 이상", ios: "iOS 16 이상" }, get: "받기", chips: { Apple: "Apple 칩", Intel: "Intel" }, soon: "2.0 준비 중",
     own: ["내 터널 서버 만들기", "Ubuntu, Debian 서버에 명령 한 줄로 설치합니다."], guide: "설치 방법", copy: "복사", copied: "복사됨",
-    up: "공개 터널 정상", down: "공개 터널 연결 안 됨",
+    up: "공개 터널 정상", down: "공개 터널 연결 안 됨", status: "서버 상태",
+    live: {
+      title: "공개 터널 상태", relayDown: "파일 중계 장애", unknown: "상태 확인 안 됨", checking: "확인 중", nearby: "같은 Wi-Fi에 있는 기기끼리는 지금도 보낼 수 있습니다.",
+      sender: "보내는 기기", tunnel: "공개 터널", receiver: "받는 기기", silent: "응답 없음", failing: "중계 안 됨",
+      days: "최근 90일", server: "서버 연결", relay: "파일 중계", good: "정상", part: "일부 장애", bad: "연결 안 됨", none: "기록 없음", today: "오늘",
+      speed: "응답 속도", day: "최근 24시간", ago24: "24시간 전", ago12: "12시간 전", now: "지금", uptime: "가동률", spans: { 1: "24시간", 7: "7일", 30: "30일", 90: "90일" }, since: "{}부터 기록",
+      events: "장애 기록", noEvents: "장애 기록이 없습니다", serverEvent: "서버에 연결할 수 없음", relayEvent: "파일 중계 실패", open: "진행 중", closed: "해결됨",
+      justNow: "방금 확인", checked: "{} 전 확인", from: "{}부터", lasting: "{}째", minutes: "{}분", hours: "{}시간", dayCount: "{}일", zone: "",
+    },
     privacy: "개인정보처리방침", terms: "이용약관", licenses: "오픈소스 라이선스",
     noNotice: "공지사항이 없습니다", missing: "페이지를 찾을 수 없습니다", goHome: "홈으로",
     steps: [
@@ -92,7 +100,15 @@ export const text = {
     safe: ["Locked on the sender, opened on the receiver", "The tunnel server only passes encrypted data along. It does not store it."],
     needs: { windows: "10 or later", macos: "Apple silicon · Intel", linux: "Ubuntu · Debian", android: "10 or later", ios: "iOS 16 or later" }, get: "Download", chips: { Apple: "Apple silicon", Intel: "Intel" }, soon: "2.0 coming soon",
     own: ["Run your own tunnel server", "One command on an Ubuntu or Debian server."], guide: "How to install", copy: "Copy", copied: "Copied",
-    up: "Public tunnel is up", down: "Public tunnel not reachable",
+    up: "Public tunnel is up", down: "Public tunnel not reachable", status: "Server status",
+    live: {
+      title: "Public tunnel status", relayDown: "Files are not getting through", unknown: "Status unknown", checking: "Checking", nearby: "Devices on the same Wi-Fi can still send to each other.",
+      sender: "Sender", tunnel: "Public tunnel", receiver: "Receiver", silent: "No answer", failing: "Not relaying",
+      days: "Last 90 days", server: "Server connection", relay: "File relay", good: "Working", part: "Partial outage", bad: "Not reachable", none: "No data", today: "Today",
+      speed: "Response time", day: "Last 24 hours", ago24: "24 hours ago", ago12: "12 hours ago", now: "Now", uptime: "Uptime", spans: { 1: "24 hours", 7: "7 days", 30: "30 days", 90: "90 days" }, since: "Since {}",
+      events: "Incidents", noEvents: "There are no incidents", serverEvent: "Server not reachable", relayEvent: "File relay failed", open: "Ongoing", closed: "Resolved",
+      justNow: "Checked just now", checked: "Checked {} ago", from: "Since {}", lasting: "{} so far", minutes: "{} min", hours: "{} hr", dayCount: "{} d", zone: " KST",
+    },
     privacy: "Privacy Policy", terms: "Terms of Service", licenses: "Open-source licenses",
     noNotice: "There are no notices", missing: "Page not found", goHome: "Go home",
     steps: [
