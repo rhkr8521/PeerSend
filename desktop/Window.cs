@@ -136,11 +136,15 @@ class Shell : ApplicationContext
     {
         if (window == null)
         {
-            var form = new Form { Text = "PeerSend", Icon = icon, AutoScaleMode = AutoScaleMode.None, StartPosition = FormStartPosition.CenterScreen, BackColor = Look.Background };
+            var form = new Form { Text = "PeerSend", Icon = icon, AutoScaleMode = AutoScaleMode.None, StartPosition = FormStartPosition.Manual, BackColor = Look.Background };
             window = form;
             float scale = Look.Scale(form);
             form.ClientSize = new Size((int)(size.Width * scale), (int)(size.Height * scale));
             form.MinimumSize = new Size((int)(400 * scale), (int)(520 * scale));
+            // 화면보다 크면 줄이고 가운데에 둔다
+            var area = Screen.FromPoint(Cursor.Position).WorkingArea;
+            form.Size = new Size(Math.Min(form.Width, area.Width), Math.Min(form.Height, area.Height));
+            form.Location = new Point(area.X + (area.Width - form.Width) / 2, area.Y + (area.Height - form.Height) / 2);
             Look.Title(form);
             form.Activated += delegate { Tell("active", "on", true); };
             form.Deactivate += delegate { Tell("active", "on", false); };
@@ -185,7 +189,7 @@ class Shell : ApplicationContext
     {
         try
         {
-            var view = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Look.Background };
+            var view = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Look.Background, TabStop = form != popup };  // 작은 창은 쓰던 창의 키보드를 가져가지 않는다
             form.Controls.Add(view);
             var handle = form.Handle;
             var environment = await browser;

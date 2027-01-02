@@ -62,6 +62,21 @@ def close_window() -> None:
         subprocess.run(["xdotool", "key", "alt+F4"], check=True)
 
 
+def quiet() -> bool:
+    """작은 창이 떠도 쓰던 창이 그대로 키보드를 쓴다"""
+    if sys.platform == "win32":
+        import ctypes
+
+        title = ctypes.create_unicode_buffer(100)
+        ctypes.windll.user32.GetWindowTextW(ctypes.windll.user32.GetForegroundWindow(), title, 100)
+        return title.value != "PeerSend"
+    if sys.platform == "darwin":
+        from AppKit import NSWorkspace
+
+        return NSWorkspace.sharedWorkspace().frontmostApplication().processIdentifier() != os.getpid()
+    return subprocess.run(["xdotool", "getwindowfocus", "getwindowname"], capture_output=True, text=True, check=False).stdout.strip() != "PeerSend"
+
+
 def click_popup(from_right: int, from_bottom: int) -> None:
     """작은 창의 오른쪽 아래 모서리에서 잰 자리를 누른다"""
     right, bottom = 16 + from_right, 16 + from_bottom
@@ -133,6 +148,7 @@ class TestEngine(Engine):
             await self.until("a small window opens", lambda: desktop.heights and desktop.heights[-1] > 150)
             await asyncio.sleep(1.5)
             await asyncio.to_thread(take, "2-request")
+            await self.until("the keyboard stays where it was", quiet, 3)
             await asyncio.to_thread(click_popup, 55, 42)
             await self.until("accepting with the mouse", lambda: self.answers == [True], 10)
             await asyncio.sleep(1)

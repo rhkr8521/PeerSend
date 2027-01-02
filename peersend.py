@@ -76,8 +76,7 @@ def main() -> None:
 
     _configure_embedded_logging()
     # 다른 기기에서 접속할 수 없도록 주소는 바꿀 수 없다. 포트는 비어 있는 것을 쓴다
-    listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    listener.bind(("127.0.0.1", int(os.getenv("PEERSEND_WEB_PORT", "0"))))
+    listener = socket.create_server(("127.0.0.1", int(os.getenv("PEERSEND_WEB_PORT", "0"))))
     port = listener.getsockname()[1]
 
     def stop() -> None:
