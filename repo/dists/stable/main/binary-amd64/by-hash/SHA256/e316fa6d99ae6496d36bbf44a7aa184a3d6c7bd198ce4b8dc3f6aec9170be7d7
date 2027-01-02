@@ -36,6 +36,25 @@ Description: Send files straight between computers and phones
  connect with a six-digit code. Everything is end-to-end encrypted, and
  nothing is saved until the receiver accepts.
 
+Package: peersend
+Version: 2.1.0
+Architecture: amd64
+Maintainer: rhkr8521 <rhkr8521@users.noreply.github.com>
+Installed-Size: 99360
+Depends: libc6 (>= 2.35), xdg-utils, zenity | kdialog, python3-gi, gir1.2-webkit2-4.1, gir1.2-ayatanaappindicator3-0.1
+Filename: pool/main/p/peersend/peersend_2.1.0_amd64.deb
+Size: 32833796
+MD5sum: 279d164124400573d586b824e48502e8
+SHA1: 91cd13aa9787475a932dc5bf162d662479cd0928
+SHA256: 77201ee28dee242d2a84a56d279c4e932384e6777ea36c8d435b291303197c95
+Section: net
+Priority: optional
+Homepage: https://www.peersend.kro.kr
+Description: Send files straight between computers and phones
+ Devices on the same network find each other. Devices on different networks
+ connect with a six-digit code. Everything is end-to-end encrypted, and
+ nothing is saved until the receiver accepts.
+
 Package: peersend-tunnel
 Version: 2.0.0
 Architecture: amd64
@@ -72,6 +91,27 @@ Priority: optional
 Homepage: https://www.peersend.kro.kr
 Description: Connects PeerSend devices that are on different networks
  PeerSend sends files straight between computers and phones. When two devices
+ cannot reach each other, both connect out to this server and it passes the
+ encrypted bytes between them. It cannot read or store the files.
+ .
+ The server needs one open port, TCP 443, and gets its own HTTPS certificate
+ from Let's Encrypt.
+
+Package: peersend-tunnel
+Version: 2.0.2
+Architecture: amd64
+Maintainer: rhkr8521 <rhkr8521@users.noreply.github.com>
+Depends: ca-certificates, debconf (>= 0.5) | debconf-2.0, systemd
+Filename: pool/main/p/peersend-tunnel/peersend-tunnel_2.0.2_amd64.deb
+Size: 2715812
+MD5sum: d399a4f48c6561431d3faf655da71295
+SHA1: dc2fab461b957ac2f94983b9296e379b53eb33af
+SHA256: 92257ca1bc2454e70c4ed4ea21b0fb5748e884d7c4c6cc11c957798cdf1ffea7
+Section: net
+Priority: optional
+Homepage: https://www.peersend.kro.kr
+Description: Connects PeerSend devices that are on different networks
+ PeerSend sends files straight from device to device. When two devices
  cannot reach each other, both connect out to this server and it passes the
  encrypted bytes between them. It cannot read or store the files.
  .

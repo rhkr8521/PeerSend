@@ -97,3 +97,24 @@ Description: Connects PeerSend devices that are on different networks
  The server needs one open port, TCP 443, and gets its own HTTPS certificate
  from Let's Encrypt.
 
+Package: peersend-tunnel
+Version: 2.0.2
+Architecture: arm64
+Maintainer: rhkr8521 <rhkr8521@users.noreply.github.com>
+Depends: ca-certificates, debconf (>= 0.5) | debconf-2.0, systemd
+Filename: pool/main/p/peersend-tunnel/peersend-tunnel_2.0.2_arm64.deb
+Size: 2306552
+MD5sum: e5519a972482eca491a1717b206b0bf9
+SHA1: 9bb1c3dfcad8680b5d16092c5f58df74fce3876f
+SHA256: 6f24d22aae6f5da0f3be63e9de63c69bdff069336a8847ccdb1704756808991f
+Section: net
+Priority: optional
+Homepage: https://www.peersend.kro.kr
+Description: Connects PeerSend devices that are on different networks
+ PeerSend sends files straight from device to device. When two devices
+ cannot reach each other, both connect out to this server and it passes the
+ encrypted bytes between them. It cannot read or store the files.
+ .
+ The server needs one open port, TCP 443, and gets its own HTTPS certificate
+ from Let's Encrypt.
+
