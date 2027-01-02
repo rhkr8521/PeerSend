@@ -38,6 +38,15 @@ const shapes = {
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
 };
 const icon = (name, size = 20) => `<svg class="icon" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${shapes[name]}</svg>`;
+const apple = '<path fill="#1d1d1f" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.040.027-3.910 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.090 1.013 1.454 2.208 3.090 3.792 3.039 1.520-.065 2.090-.987 3.935-.987 1.831 0 2.350.987 3.960.948 1.637-.026 2.676-1.480 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.220-4.857-.026-3.040 2.480-4.494 2.597-4.559-1.429-2.090-3.623-2.324-4.390-2.376-2-.156-3.675 1.090-4.610 1.090zM15.530 3.830c.843-1.012 1.400-2.427 1.245-3.830-1.207.052-2.662.805-3.532 1.818-.780.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/>';
+const logos = {
+  windows: '<path fill="#0078d4" d="M1 1h10.400v10.400H1zM12.600 1H23v10.400H12.600zM1 12.600h10.400V23H1zM12.600 12.600H23V23H12.600z"/>',
+  macos: apple,
+  linux: '<path fill="#1f2328" d="M12 .6c-3 0-4.700 2.200-4.700 5.100 0 2.500.1 3.700-1.300 5.700-1.500 2.100-2.700 4.200-2.700 6.700 0 3.300 3.700 5.300 8.700 5.300s8.700-2 8.700-5.300c0-2.500-1.200-4.600-2.700-6.700-1.400-2-1.300-3.200-1.300-5.700 0-2.900-1.700-5.100-4.700-5.100z"/><path fill="#fff" d="M12 8.900c-1.500 0-2.500.5-3 1.900-.8 2.300-2.500 3.900-2.500 6.700 0 3 2.400 4.500 5.500 4.500s5.500-1.500 5.500-4.500c0-2.800-1.700-4.400-2.500-6.700-.5-1.400-1.500-1.900-3-1.900z"/><ellipse cx="10.200" cy="5.400" rx="1.250" ry="1.600" fill="#fff"/><ellipse cx="13.800" cy="5.400" rx="1.250" ry="1.600" fill="#fff"/><circle cx="10.500" cy="5.700" r=".65" fill="#1f2328"/><circle cx="13.500" cy="5.700" r=".65" fill="#1f2328"/><path fill="#f5a623" d="M12 6.900c-1.100 0-2.400.8-2.400 1.400 0 .7 1.500 1.700 2.400 1.700s2.400-1 2.400-1.700c0-.6-1.300-1.400-2.400-1.400zM6.300 18.300c-1-.5-1.700.2-2 1-.3.9-1.700 1.300-1.700 2.300 0 1.200 1.700 1.100 3 1.500 1.400.4 2.800.9 3.700-.1.900-1.100-.2-2.300-1-3.200-.6-.7-1.200-1.200-2-1.500zM17.700 18.300c1-.5 1.700.2 2 1 .3.9 1.700 1.300 1.700 2.300 0 1.200-1.700 1.100-3 1.500-1.400.4-2.800.9-3.700-.1-.9-1.100.2-2.300 1-3.200.6-.7 1.200-1.200 2-1.500z"/>',
+  android: '<path fill="#34c272" d="M17.523 15.341c-.551 0-.999-.449-.999-1s.448-.999.999-.999c.551 0 .999.448.999.999 0 .551-.448 1-.999 1m-11.046 0c-.551 0-.999-.449-.999-1s.448-.999.999-.999c.551 0 .999.448.999.999 0 .551-.448 1-.999 1m11.405-6.020 1.997-3.459a.416.416 0 0 0-.152-.568.416.416 0 0 0-.568.152l-2.022 3.503C15.590 8.244 13.853 7.851 12 7.851s-3.590.393-5.137 1.099L4.841 5.447a.416.416 0 0 0-.568-.152.416.416 0 0 0-.152.568l1.997 3.459C2.689 11.187.343 14.659 0 18.761h24c-.344-4.102-2.689-7.574-6.118-9.440"/>',
+  ios: apple,
+};
+const platform = (os) => `<span class="platform"><svg viewBox="0 0 24 24" aria-hidden="true">${logos[os]}</svg></span>`;
 const badge = (name, orange) => `<span class="badge${orange ? " orange" : ""}">${icon(name, 22)}</span>`;
 const mobile = (os) => ["android", "ios"].includes(os);
 
@@ -96,7 +105,7 @@ ${body}
 <div class="device phone"><b>${icon("phone", 18)}${t.phone}</b><small>${t.receiving}</small><div class="bar"><i></i></div><strong>62%</strong></div>
 <div class="flying card"><b>${icon("file", 18)}${t.file}</b><small>148 MB</small></div></div></div>`;
   const local = (link) => (link.startsWith("/") ? to(link) : link);
-  const get = (item) => (item.links.length ? "" : `<span class="tag soon">${t.soon}</span>`) + each(item.links, ([label, link]) => `<a class="button" href="${local(link)}"${label ? "" : ` aria-label="${t.getFor.replace("{}", item.name)}"`}>${label || t.get}</a>`);
+  const get = (item) => (item.links.length ? "" : `<span class="tag soon">${t.soon}</span>`) + each(item.links, ([label, link]) => `<a class="button" href="${local(link)}" aria-label="${t.getFor.replace("{}", label ? `${item.name} ${label}` : item.name)}">${icon("download", 18)}${t.chips[label] ?? t.get}</a>`);
   // 쓰는 기기에 맞는 단추는 page.js가 고른다
   const mine = each(downloads.filter((item) => item.links.length), (item) => `<a class="button primary" data-for="${item.os}" href="${item.links.length === 1 ? local(item.links[0][1]) : "#download"}" hidden>${icon("download")}${mobile(item.os) ? item.links[0][0] : t.getFor.replace("{}", item.name)}</a>`);
 
@@ -107,8 +116,8 @@ ${picture}</section>
 <div class="card">${badge("wifi")}<h3>${t.near[0].replace("Wi-Fi", '<span class="keep">Wi-Fi</span>')}</h3><p>${t.near[1]}</p></div>
 <div class="card">${badge("globe", true)}<h3>${t.far[0]}</h3><p>${t.far[1]}</p></div>
 <div class="card line">${badge("lock")}<div><h3>${t.safe[0]}</h3><p>${t.safe[1]}</p></div></div></div></div></section>
-<section class="wide" id="download"><h2>${t.download}</h2><div class="downloads">${each(downloads, (item) => `
-<div class="card">${badge(mobile(item.os) ? "phone" : "pc", mobile(item.os))}<div><b>${item.name}</b><small>${t.needs[item.os]}</small></div><div class="get">${get(item)}</div></div>`)}</div>
+<section class="wide" id="download"><h2>${t.download}</h2><div class="card downloads">${each([false, true], (phone) => `<div class="${phone ? "phones" : "computers"}">${each(downloads.filter((item) => mobile(item.os) === phone), (item) => `
+<div class="system" data-system="${item.os}">${platform(item.os)}<div class="name"><b>${item.name}</b><small>${t.needs[item.os]}</small></div><div class="get">${get(item)}</div></div>`)}</div>`)}</div>
 <div class="card own"><div class="line">${badge("server")}<div class="grow"><h3>${t.own[0]}</h3><p>${t.own[1]} <a href="${to("/tunnel-server")}">${t.guide}</a></p></div><span class="tag" data-tunnel data-down="${t.down}" role="status" hidden>${t.up}</span></div>${command(install)}</div></section>`);
 
   const guide = (name, title, steps, commands) => document(name, title, `${each(steps, ([title, lines, line], index) => `<section class="card step"><span class="number">${index + 1}</span><div class="grow"><h2>${title}</h2>${lines.length > 1 ? `<ul>${each(lines, (item) => `<li>${esc(item)}</li>`)}</ul>` : `<p>${esc(lines[0])}</p>`}${line ? command(line) : ""}</div></section>\n`)}<section class="card"><h2>${t.manage}</h2>${each(commands, ([title, line]) => `<div class="manage"><b>${title}</b>${command(line)}</div>`)}</section>`);

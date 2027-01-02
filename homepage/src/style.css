@@ -79,9 +79,20 @@ section > h2, .band h2 { margin-bottom: 24px; }
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .two .card { padding: 28px; } .two .badge + h3 { margin: 18px 0 6px; }
 .two .line { grid-column: 1 / -1; flex-wrap: nowrap; gap: 18px; }
-.downloads { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
-.downloads .card { display: flex; flex-direction: column; gap: 12px; padding: 20px; }
-.get { display: flex; gap: 8px; margin-top: 4px; } .get .button { flex: 1; min-width: 0; padding: 0 6px; } .get .soon { flex: 1; display: grid; place-items: center; min-height: 44px; border-radius: 10px; }
+.downloads { overflow: hidden; }
+.computers, .phones { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.system + .system { border-left: 1px solid var(--line); }
+.system b { display: block; font-size: 22px; line-height: 1.35; letter-spacing: -.02em; }
+.platform { display: grid; place-items: center; width: 76px; height: 76px; border: 1px solid #d7e0ea; border-radius: 20px; background: #fff; flex: none; }
+.platform svg { width: 40px; height: 40px; }
+.get { display: flex; gap: 8px; } .get .button { flex: 1; min-width: 0; padding: 0 10px; } .get .icon { color: var(--blue); }
+.computers .system { display: flex; flex-direction: column; align-items: center; padding: 36px 28px 28px; text-align: center; }
+.computers .name { margin: 18px 0 24px; } .computers .get { width: 100%; margin-top: auto; }
+.phones { border-top: 1px solid var(--line); background: var(--bg); }
+.phones .system { display: flex; align-items: center; gap: 14px; padding: 18px 28px; }
+.phones .platform { width: 46px; height: 46px; border-radius: 13px; } .phones .platform svg { width: 25px; height: 25px; }
+.phones .name { flex: 1; min-width: 0; } .phones b { font-size: 17px; } .phones .soon { background: var(--card); border: 1px solid var(--line); }
+.mine .button { background: var(--blue); border-color: var(--blue); color: var(--on-blue); } .mine .button:hover { filter: brightness(1.08); } .mine .get .icon { color: inherit; }
 .own { margin-top: 40px; padding: 28px; }
 .command { display: flex; align-items: stretch; gap: 12px; margin-top: 16px; }
 pre { flex: 1; min-width: 0; padding: 13px 16px; border-radius: 10px; background: #10243b; color: #e5eefa; font: 14px/1.6 ui-monospace, SFMono-Regular, Consolas, "Noto Sans Mono CJK KR", monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -111,11 +122,14 @@ footer a { color: inherit; text-decoration: none; } footer a:hover { color: var(
 
 @media (max-width: 1020px) {
   .hero { grid-template-columns: minmax(0, 1fr); gap: 36px; padding-block: 32px 48px; }
-  .downloads { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .downloads .card { flex-direction: row; align-items: center; padding: 14px 16px; } .downloads .card > div:nth-child(2) { flex: 1; min-width: 0; }
-  .get { margin: 0; } .get .soon { flex: none; min-height: 0; border-radius: 7px; } .get .button { flex: none; min-width: 72px; padding: 0 16px; }
+  .computers, .phones { grid-auto-flow: row; } .system + .system { border: 0; border-top: 1px solid var(--line); }
+  .computers .system { flex-direction: row; gap: 18px; padding: 20px 24px; text-align: left; } .computers .name { flex: 1; min-width: 0; margin: 0; } .computers .get { width: auto; margin: 0; } .computers .get .button { flex: none; min-width: 112px; padding: 0 16px; }
+  .computers .platform { width: 58px; height: 58px; border-radius: 16px; } .computers .platform svg { width: 31px; height: 31px; } .system b { font-size: 19px; }
+  .phones .system { gap: 18px; padding: 14px 24px; } .phones .platform { margin-inline: 6px; } .phones b { font-size: 16px; }
 }
 @media (max-width: 760px) {
+  .computers .system { flex-wrap: wrap; gap: 16px; padding: 20px; } .computers .name { flex-basis: calc(100% - 74px); } .computers .get { width: 100%; } .computers .get .button { flex: 1; min-width: 0; padding: 0 10px; }
+  .phones .system { gap: 12px; padding: 14px 20px; } .phones .platform { margin-inline: 0; }
   .wide { padding-inline: 20px; }
   footer::before { inset-inline: 20px; }
   .links { display: none; } .menu { display: block; }
@@ -132,6 +146,5 @@ footer a { color: inherit; text-decoration: none; } footer a:hover { color: var(
   .computer { left: 5%; top: 28px; width: 56%; } .photos i { height: 28px; }
   .phone { right: 5%; top: 82px; height: 216px; width: 33%; }
   .flying { left: 10%; top: 212px; width: 134px; }
-  .get .button { padding: 0 12px; min-width: 64px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

@@ -46,6 +46,9 @@ export const licenses = [
     ["Go, golang.org/x", "BSD-3-Clause", "https://go.dev/"],
     ["coder/websocket", "ISC", "https://github.com/coder/websocket"],
   ]],
+  [{ ko: "홈페이지", en: "Homepage" }, [
+    ["Android 로봇 (Google) · Android robot", "CC BY 3.0", "https://developer.android.com/distribute/marketing-tools/brand-guidelines"],
+  ]],
 ];
 
 export const text = {
@@ -58,7 +61,7 @@ export const text = {
     how: "가까워도, 멀리 있어도", near: ["같은 Wi-Fi에서는 자동으로", "주변 기기가 목록에 나옵니다. 고르고 보내면 끝입니다."],
     far: ["다른 곳에서는 연결 코드로", "상대 기기의 여섯 자리 코드를 넣으면 연결됩니다."],
     safe: ["보내는 기기에서 잠그고, 받는 기기에서 엽니다", "터널 서버는 암호화된 데이터를 전달만 하고 저장하지 않습니다."],
-    needs: { windows: "10 이상", macos: "Apple · Intel", linux: "Ubuntu · Debian", android: "10 이상", ios: "iOS 16 이상" }, get: "받기", soon: "2.0 준비 중",
+    needs: { windows: "10 이상", macos: "Apple 칩 · Intel", linux: "Ubuntu · Debian", android: "10 이상", ios: "iOS 16 이상" }, get: "받기", chips: { Apple: "Apple 칩", Intel: "Intel" }, soon: "2.0 준비 중",
     own: ["내 터널 서버 만들기", "Ubuntu, Debian 서버에 명령 한 줄로 설치합니다."], guide: "설치 방법", copy: "복사", copied: "복사됨",
     up: "공개 터널 정상", down: "공개 터널 연결 안 됨",
     privacy: "개인정보처리방침", terms: "이용약관", licenses: "오픈소스 라이선스",
@@ -87,7 +90,7 @@ export const text = {
     how: "Near or far", near: ["Automatic on the same Wi-Fi", "Nearby devices show up in the list. Pick one and send."],
     far: ["A code from anywhere else", "Enter the six-digit code of the other device to connect."],
     safe: ["Locked on the sender, opened on the receiver", "The tunnel server only passes encrypted data along. It does not store it."],
-    needs: { windows: "10 or later", macos: "Apple · Intel", linux: "Ubuntu · Debian", android: "10 or later", ios: "iOS 16 or later" }, get: "Download", soon: "2.0 coming soon",
+    needs: { windows: "10 or later", macos: "Apple silicon · Intel", linux: "Ubuntu · Debian", android: "10 or later", ios: "iOS 16 or later" }, get: "Download", chips: { Apple: "Apple silicon", Intel: "Intel" }, soon: "2.0 coming soon",
     own: ["Run your own tunnel server", "One command on an Ubuntu or Debian server."], guide: "How to install", copy: "Copy", copied: "Copied",
     up: "Public tunnel is up", down: "Public tunnel not reachable",
     privacy: "Privacy Policy", terms: "Terms of Service", licenses: "Open-source licenses",
