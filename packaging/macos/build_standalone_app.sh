@@ -38,10 +38,8 @@ fi
 
 cd "$ROOT_DIR"
 
-if [[ ! -f "$ROOT_DIR/web/dist/index.html" ]]; then
-  echo "web/dist is missing. Running npm run build..."
-  (cd "$ROOT_DIR/web" && npm run build)
-fi
+# 예전에 만든 화면이 들어가지 않도록 늘 새로 만든다
+(cd "$ROOT_DIR/web" && npm ci --no-fund && npm run build)
 
 rm -rf "$BUILD_DIR" "$DIST_DIR"
 mkdir -p "$BUILD_DIR" "$DIST_DIR" "$PYI_CACHE_DIR"

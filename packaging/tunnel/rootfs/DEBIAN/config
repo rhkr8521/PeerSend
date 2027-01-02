@@ -1,0 +1,58 @@
+#!/bin/sh
+# 설치 질문. 취소하면 이전 질문으로 돌아가고, 첫 질문에서는 설정하지 않고 끝낸다.
+set -e
+. /usr/share/debconf/confmodule
+db_version 2.0
+db_capb backup
+
+ENV_FILE=/etc/default/peersend-tunnel
+RECONF=0
+if [ "$1" = reconfigure ] || [ "${DEBCONF_RECONFIGURE:-}" = 1 ]; then RECONF=1; fi
+if [ "$RECONF" = 0 ] && grep -qsE '^(DOMAIN=.|TLS=off)' "$ENV_FILE"; then exit 0; fi  # 업데이트할 때는 묻지 않는다
+
+get() { db_get "peersend-tunnel/$1" || RET=''; }
+# apt는 이 스크립트를 설치 전과 후에 한 번씩 실행한다. 이미 답했거나 취소했으면 다시 묻지 않는다
+if [ "$RECONF" = 0 ]; then
+  case "$0" in */dpkg/info/*)
+    get cancelled; [ "$RET" != true ] || exit 0
+    get domain; [ -z "$RET" ] || exit 0 ;;
+  esac
+else
+  value="$(sed -n 's/^DOMAIN=//p' "$ENV_FILE" 2>/dev/null | tail -n 1)"
+  [ -z "$value" ] || db_set peersend-tunnel/domain "$value"
+  if [ -f "$ENV_FILE" ]; then
+    if grep -qs '^ACCESS_KEY=.' "$ENV_FILE"; then db_set peersend-tunnel/private true; else db_set peersend-tunnel/private false; fi
+  fi
+fi
+db_set peersend-tunnel/cancelled false
+db_settitle peersend-tunnel/title || true
+
+UFW=0
+if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q '^Status: active'; then UFW=1; fi
+
+STEP=1
+while [ "$STEP" -le 3 ]; do
+  SHOWN=0
+  case "$STEP" in
+    0) db_set peersend-tunnel/cancelled true; exit 0 ;;
+    1) name=domain ;;
+    2) name=private ;;
+    3) name=firewall; [ "$UFW" = 1 ] || break ;;
+  esac
+  db_fset "peersend-tunnel/$name" seen false || true
+  if db_input high "peersend-tunnel/$name"; then SHOWN=1; fi
+  if ! db_go; then STEP=$((STEP - 1)); continue; fi
+  if [ "$STEP" = 1 ] && [ "$SHOWN" = 1 ]; then
+    get domain
+    clean="$(printf '%s' "$RET" | tr 'A-Z' 'a-z' | sed -E 's#^[a-z]+://##; s#[/:].*$##; s#[[:space:]]##g')"
+    if ! printf '%s' "$clean" | grep -qE '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$'; then
+      db_fset peersend-tunnel/bad_domain seen false || true
+      db_input critical peersend-tunnel/bad_domain || true
+      db_go || true
+      continue
+    fi
+    db_set peersend-tunnel/domain "$clean"
+  fi
+  STEP=$((STEP + 1))
+done
+exit 0

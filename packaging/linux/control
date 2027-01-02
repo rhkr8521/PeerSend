@@ -1,0 +1,13 @@
+Package: peersend
+Version: @VERSION@
+Section: net
+Priority: optional
+Architecture: @ARCH@
+Installed-Size: @SIZE@
+Maintainer: rhkr8521 <rhkr8521@users.noreply.github.com>
+Depends: libc6 (>= @LIBC@), xdg-utils, zenity | kdialog
+Homepage: https://www.peersend.kro.kr
+Description: Send files straight between computers and phones
+ Devices on the same network find each other. Devices on different networks
+ connect with a six-digit code. Everything is end-to-end encrypted, and
+ nothing is saved until the receiver accepts.

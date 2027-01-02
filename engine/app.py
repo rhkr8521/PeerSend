@@ -1,375 +1,246 @@
+"""화면과 엔진을 잇는 웹 API. 이 PC의 브라우저로 연, 프로그램에 든 화면만 쓸 수 있다."""
 from __future__ import annotations
 
 import asyncio
-import secrets
 import os
-import shutil
+import secrets
 import sys
-import tempfile
-import threading
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Literal, Optional
+from typing import Any, Callable, Optional
 
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile, WebSocket, WebSocketDisconnect, status
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel
+from fastapi import Depends, FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+from starlette.datastructures import Headers
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from .engine import PeerSendEngine
+from . import dialogs, update
+from .engine import Engine, Failure
 from .version import ENGINE_VERSION
 
-
-def _resource_root() -> Path:
-    if getattr(sys, "frozen", False):
-        meipass = getattr(sys, "_MEIPASS", None)
-        if meipass:
-            return Path(meipass)
-    return Path(__file__).resolve().parent.parent
+IDLE_EXIT = float(os.getenv("PEERSEND_IDLE_EXIT_SECONDS", "15"))  # 화면이 모두 닫히고 나서
+FIRST_EXIT = 180.0  # 켰는데 아무 화면도 열리지 않을 때
+CONTENT_POLICY = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 
 
-ROOT_DIR = _resource_root()
-WEB_DIST_DIR = ROOT_DIR / "web" / "dist"
-ALLOWED_CORS_ORIGINS = [
-    "https://send.peersend.kro.kr",
-    "http://localhost:5173",
-]
+def web_folder() -> Path:
+    return Path(getattr(sys, "_MEIPASS", "") or Path(__file__).resolve().parent.parent) / "web" / "dist"
 
 
-class ModePayload(BaseModel):
-    mode: Literal["lan", "tunnel"]
+class Guard:
+    """다른 웹사이트가 이 PC의 엔진을 부르지 못하게 한다.
+
+    Host를 보지 않으면 악성 사이트가 자기 도메인을 127.0.0.1로 바꿔(DNS rebinding) 같은 사이트인 척할 수 있다.
+    """
+
+    def __init__(self, app: Any, hosts: set[str], origins: set[str]) -> None:
+        self.app, self.hosts, self.origins = app, hosts, origins
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        if scope["type"] in ("http", "websocket"):
+            headers = Headers(scope=scope)
+            origins = headers.getlist("origin")
+            hosts = headers.getlist("host")
+            if len(hosts) != 1 or hosts[0].lower() not in self.hosts or any(origin not in self.origins for origin in origins):
+                if scope["type"] == "websocket":
+                    await send({"type": "websocket.close", "code": 1008})
+                else:
+                    await PlainTextResponse("Forbidden", 403)(scope, receive, send)
+                return
+
+        async def secure(message: Any) -> None:
+            if message["type"] == "http.response.start":
+                message["headers"] = [*message["headers"], (b"x-content-type-options", b"nosniff"), (b"referrer-policy", b"no-referrer"),
+                                      (b"content-security-policy", CONTENT_POLICY.encode())]
+            await send(message)
+        await self.app(scope, receive, secure)
 
 
-class TunnelSettingsPayload(BaseModel):
-    use_public_tunnel: bool = True
-    host: str
-    ssl: bool
-    token: str
+class Files(StaticFiles):
+    """화면 파일. 없는 경로는 첫 화면으로 보낸다. 폴더 밖은 StaticFiles가 막는다."""
+
+    async def get_response(self, path: str, scope: Any) -> Any:
+        try:
+            return await super().get_response(path, scope)
+        except StarletteHTTPException as error:
+            if error.status_code != 404 or path.startswith("api") or "." in path.rsplit("/", 1)[-1]:
+                raise
+            return await super().get_response("index.html", scope)
 
 
-class SavePathPayload(BaseModel):
-    path: str
+class SendBody(BaseModel):
+    peer: str = Field("", max_length=100)
+    code: str = Field("", max_length=20)
 
 
-class SendFilesPayload(BaseModel):
-    mode: Literal["lan", "tunnel"]
-    peer_id: str
-    use_zip: bool = False
-    selection_id: str
-
-
-class RespondPayload(BaseModel):
-    request_id: str
+class AnswerBody(BaseModel):
+    id: str = Field(max_length=100)
     accept: bool
 
 
-class SessionPayload(BaseModel):
-    session_id: str
+class NameBody(BaseModel):
+    name: str = Field(max_length=200)
 
 
-class SessionManager:
-    def __init__(self) -> None:
-        self._lock = threading.Lock()
-        self._sessions: dict[str, float] = {}
-        self._had_active_session = False
-        self._last_empty_at = time.time()
-        self._stale_after = float(os.getenv("PEERSEND_SESSION_STALE_SECONDS", "25"))
-        self._shutdown_after = float(os.getenv("PEERSEND_IDLE_EXIT_SECONDS", "15"))
-
-    def open(self, session_id: str) -> None:
-        now = time.time()
-        with self._lock:
-            self._sessions[session_id] = now
-            self._had_active_session = True
-
-    def heartbeat(self, session_id: str) -> None:
-        with self._lock:
-            if session_id in self._sessions:
-                self._sessions[session_id] = time.time()
-
-    def close(self, session_id: str) -> None:
-        with self._lock:
-            self._sessions.pop(session_id, None)
-            if not self._sessions:
-                self._last_empty_at = time.time()
-
-    def sweep(self) -> None:
-        now = time.time()
-        with self._lock:
-            had_sessions = bool(self._sessions)
-            expired = [session_id for session_id, last_seen in self._sessions.items() if now - last_seen > self._stale_after]
-            for session_id in expired:
-                self._sessions.pop(session_id, None)
-            if had_sessions and not self._sessions:
-                self._last_empty_at = now
-
-    def should_exit(self) -> bool:
-        self.sweep()
-        with self._lock:
-            return self._had_active_session and not self._sessions and (time.time() - self._last_empty_at) >= self._shutdown_after
+class RemoteBody(BaseModel):
+    on: bool
+    server: str = Field("", max_length=300)
+    key: Optional[str] = Field(None, max_length=200)  # 없으면 저장된 키를 그대로 쓴다
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    engine = PeerSendEngine()
-    sessions = SessionManager()
-    stop_idle_watch = threading.Event()
-    app.state.engine = engine
-    app.state.sessions = sessions
-    app.state.api_token = secrets.token_urlsafe(32)
-    engine.start()
+def create_app(port: int = 8765, engine: Optional[Engine] = None, exit_when_idle: Optional[Callable[[], None]] = None) -> FastAPI:
+    token = secrets.token_urlsafe(32)
+    engine = engine or Engine()
+    screens = 0
+    empty_since, had_screen = time.monotonic(), False
 
-    def idle_watch() -> None:
-        while not stop_idle_watch.wait(3.0):
-            if sessions.should_exit():
-                engine.shutdown()
-                os._exit(0)
+    async def watch_idle() -> None:
+        while exit_when_idle:
+            await asyncio.sleep(1)
+            if not screens and not engine.busy and time.monotonic() - empty_since > (IDLE_EXIT if had_screen else FIRST_EXIT):
+                exit_when_idle()
+                return
 
-    threading.Thread(target=idle_watch, daemon=True).start()
-    try:
-        yield
-    finally:
-        stop_idle_watch.set()
-        engine.shutdown()
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        await engine.start()
+        idle, updates = asyncio.create_task(watch_idle()), asyncio.create_task(update.watch(engine.set_latest))
+        try:
+            yield
+        finally:
+            idle.cancel()
+            updates.cancel()
+            await engine.stop()
 
+    own = {f"127.0.0.1:{port}", f"localhost:{port}"}
 
-def create_app() -> FastAPI:
-    app = FastAPI(title="PeerSend", lifespan=lifespan)
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=ALLOWED_CORS_ORIGINS,
-        allow_credentials=False,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+    app = FastAPI(title="PeerSend", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app.add_middleware(Guard, hosts=own, origins={f"http://{host}" for host in own})
 
-    def engine() -> PeerSendEngine:
-        return app.state.engine
+    @app.exception_handler(Failure)
+    async def failed(_: Request, error: Failure) -> JSONResponse:
+        return JSONResponse({"error": str(error)}, 400)
 
-    def sessions() -> SessionManager:
-        return app.state.sessions
-
-    def api_token() -> str:
-        return str(app.state.api_token)
-
-    def require_api_token(x_peersend_engine_token: Optional[str] = Header(default=None, alias="X-PeerSend-Engine-Token")) -> None:
-        expected = api_token()
-        if not x_peersend_engine_token or not secrets.compare_digest(str(x_peersend_engine_token), expected):
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized")
-
-    def resolve_session_id(payload: Optional[SessionPayload], session_id: Optional[str]) -> str:
-        value = session_id or (payload.session_id if payload else None)
-        if not value:
-            raise HTTPException(status_code=400, detail="session_id is required")
-        return value
+    def signed_in(request: Request) -> None:
+        if not secrets.compare_digest(request.headers.get("x-peersend-token", "").encode(), token.encode()):
+            raise HTTPException(401)
 
     @app.get("/api/health")
-    async def health() -> dict[str, object]:
-        return {
-            "ok": True,
-            "product": "PeerSend Engine",
-            "version": ENGINE_VERSION,
-            "language": engine().language,
-        }
+    async def health() -> dict[str, Any]:
+        return {"ok": True, "product": "PeerSend Engine", "version": ENGINE_VERSION}
 
     @app.post("/api/token")
-    async def get_token(request: Request) -> dict[str, object]:
-        host = request.client.host if request.client else ""
-        if host not in ("127.0.0.1", "::1"):
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
-        return {"apiToken": api_token()}
+    async def get_token(request: Request) -> dict[str, str]:
+        # Origin은 브라우저가 적고 웹 페이지가 꾸며 낼 수 없다. 허용한 화면이 아니면 Guard가 이미 막았다
+        if "origin" not in request.headers:
+            raise HTTPException(403)
+        return {"token": token}
 
-    @app.get("/api/state")
-    async def get_state(_auth: None = Depends(require_api_token)) -> dict:
-        return engine().serialize_state()
+    api = Depends(signed_in)
 
-    @app.post("/api/mode")
-    async def set_mode(payload: ModePayload, _auth: None = Depends(require_api_token)) -> dict:
-        return engine().set_mode(payload.mode)
+    @app.get("/api/state", dependencies=[api])
+    async def state() -> dict[str, Any]:
+        return engine.state()
 
-    @app.post("/api/refresh")
-    async def refresh(_auth: None = Depends(require_api_token)) -> dict:
-        engine().manual_refresh()
-        return {"ok": True}
+    @app.post("/api/refresh", dependencies=[api])
+    async def refresh() -> None:
+        engine.refresh()
 
-    @app.post("/api/tunnel-settings")
-    async def tunnel_settings(payload: TunnelSettingsPayload, _auth: None = Depends(require_api_token)) -> dict:
-        return engine().update_tunnel_settings(payload.host, payload.ssl, payload.token, payload.use_public_tunnel)
+    @app.post("/api/name", dependencies=[api])
+    async def name(body: NameBody) -> None:
+        engine.set_name(body.name)
 
-    @app.post("/api/save-path")
-    async def save_path(payload: SavePathPayload, _auth: None = Depends(require_api_token)) -> dict:
-        return engine().set_save_path(payload.path)
+    @app.post("/api/remote", dependencies=[api])
+    async def remote(body: RemoteBody) -> None:
+        await engine.set_remote(body.on, body.server, body.key)
 
-    @app.post("/api/save-path/dialog")
-    async def save_path_dialog(_auth: None = Depends(require_api_token)) -> dict:
-        result = await asyncio.to_thread(engine().choose_save_path_dialog)
-        if not result.get("ok") and not result.get("cancelled") and result.get("error"):
-            raise HTTPException(status_code=500, detail=str(result.get("error")))
-        return result
+    @app.post("/api/folder", dependencies=[api])
+    async def folder() -> None:
+        for path in await asyncio.to_thread(dialogs.choose, engine.settings.save_path, False):
+            engine.set_save_path(path)
 
-    @app.post("/api/send-files/dialog")
-    async def send_files_dialog(_auth: None = Depends(require_api_token)) -> dict:
-        result = await asyncio.to_thread(engine().choose_send_files_dialog)
-        if not result.get("ok") and not result.get("cancelled") and result.get("error"):
-            raise HTTPException(status_code=500, detail=str(result.get("error")))
-        return result
+    @app.post("/api/folder/open", dependencies=[api])
+    async def open_folder() -> None:
+        await asyncio.to_thread(dialogs.reveal, engine.settings.save_path)
 
-    @app.post("/api/send-files")
-    async def send_files(payload: SendFilesPayload, _auth: None = Depends(require_api_token)) -> dict:
+    @app.post("/api/files", dependencies=[api])
+    async def choose_files() -> None:
+        engine.add_paths(await asyncio.to_thread(dialogs.choose, str(Path.home()), True))
+
+    @app.put("/api/files", dependencies=[api])
+    async def upload(request: Request) -> None:
+        await engine.add_upload(request.query_params.get("name", ""), request.stream())
+
+    @app.delete("/api/files", dependencies=[api])
+    async def clear() -> None:
+        engine.clear_files()
+
+    @app.delete("/api/files/{identifier}", dependencies=[api])
+    async def remove(identifier: str) -> None:
+        engine.remove_file(identifier)
+
+    @app.post("/api/send", dependencies=[api])
+    async def send(body: SendBody) -> None:
+        engine.send(body.peer, body.code)
+
+    @app.post("/api/answer", dependencies=[api])
+    async def answer(body: AnswerBody) -> None:
+        engine.answer(body.id, body.accept)
+
+    @app.post("/api/cancel", dependencies=[api])
+    async def cancel() -> None:
+        engine.cancel()
+
+    @app.websocket("/api/events")
+    async def events(ws: WebSocket) -> None:
+        nonlocal screens, empty_since, had_screen
+        await ws.accept()
         try:
-            engine().queue_send_native_files(
-                mode=payload.mode,
-                peer_id=payload.peer_id,
-                selection_id=payload.selection_id,
-                use_zip=payload.use_zip,
-            )
-        except (ValueError, RuntimeError) as error:
-            raise HTTPException(status_code=400, detail=str(error)) from error
-        return {"ok": True}
-
-    @app.post("/api/respond")
-    async def respond(payload: RespondPayload, _auth: None = Depends(require_api_token)) -> dict:
-        if not engine().respond_to_request(payload.request_id, payload.accept):
-            raise HTTPException(status_code=404, detail="Request not found")
-        return {"ok": True}
-
-    @app.post("/api/cancel")
-    async def cancel_transfer(_auth: None = Depends(require_api_token)) -> dict:
-        engine().cancel_transfer()
-        return {"ok": True}
-
-    @app.post("/api/session/open")
-    async def session_open(
-        payload: Optional[SessionPayload] = None,
-        session_id: Optional[str] = Query(default=None),
-        _auth: None = Depends(require_api_token),
-    ) -> dict:
-        sessions().open(resolve_session_id(payload, session_id))
-        return {"ok": True}
-
-    @app.post("/api/session/open/{session_id}")
-    async def session_open_path(session_id: str, _auth: None = Depends(require_api_token)) -> dict:
-        sessions().open(session_id)
-        return {"ok": True}
-
-    @app.post("/api/session/heartbeat")
-    async def session_heartbeat(
-        payload: Optional[SessionPayload] = None,
-        session_id: Optional[str] = Query(default=None),
-        _auth: None = Depends(require_api_token),
-    ) -> dict:
-        sessions().heartbeat(resolve_session_id(payload, session_id))
-        return {"ok": True}
-
-    @app.post("/api/session/heartbeat/{session_id}")
-    async def session_heartbeat_path(session_id: str, _auth: None = Depends(require_api_token)) -> dict:
-        sessions().heartbeat(session_id)
-        return {"ok": True}
-
-    @app.post("/api/session/close")
-    async def session_close(
-        payload: Optional[SessionPayload] = None,
-        session_id: Optional[str] = Query(default=None),
-        _auth: None = Depends(require_api_token),
-    ) -> dict:
-        sessions().close(resolve_session_id(payload, session_id))
-        return {"ok": True}
-
-    @app.post("/api/session/close/{session_id}")
-    async def session_close_path(session_id: str, _auth: None = Depends(require_api_token)) -> dict:
-        sessions().close(session_id)
-        return {"ok": True}
-
-    @app.post("/api/send-upload")
-    async def send_upload(
-        mode: str = Form(...),
-        peer_id: str = Form(...),
-        use_zip: bool = Form(False),
-        files: list[UploadFile] = File(...),
-        _auth: None = Depends(require_api_token),
-    ) -> dict:
-        if not files:
-            raise HTTPException(status_code=400, detail="No files uploaded")
-
-        temp_dir = tempfile.mkdtemp(prefix="peersend-upload-")
-        file_paths: list[str] = []
-        file_names: list[str] = []
-        try:
-            for upload in files:
-                name = Path(upload.filename or "file.dat").name or "file.dat"
-                target = Path(temp_dir) / name
-                counter = 1
-                while target.exists():
-                    target = Path(temp_dir) / f"{target.stem}_{counter}{target.suffix}"
-                    counter += 1
-                with target.open("wb") as output:
-                    while True:
-                        chunk = await upload.read(1024 * 1024)
-                        if not chunk:
-                            break
-                        output.write(chunk)
-                await upload.close()
-                file_paths.append(str(target))
-                file_names.append(target.name)
-
-            engine().queue_send_files(
-                mode=mode,
-                peer_id=peer_id,
-                file_paths=file_paths,
-                filenames=file_names,
-                use_zip=use_zip,
-                cleanup_dir=temp_dir,
-            )
-        except Exception:
-            shutil.rmtree(temp_dir, ignore_errors=True)
-            raise
-        return {"ok": True}
-
-    @app.websocket("/ws")
-    async def websocket_endpoint(websocket: WebSocket) -> None:
-        token = str(websocket.query_params.get("token") or "")
-        if not token or not secrets.compare_digest(token, api_token()):
-            await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+            async with asyncio.timeout(10):
+                hello = await ws.receive_json()
+            if not isinstance(hello, dict) or not secrets.compare_digest(str(hello.get("token")).encode(), token.encode()):
+                await ws.close(1008)
+                return
+        except (TimeoutError, ValueError, KeyError, WebSocketDisconnect, RuntimeError):
             return
-        await websocket.accept()
-        q = engine().events.subscribe()
+        screens, had_screen = screens + 1, True
+        gone = asyncio.create_task(_until_closed(ws))
         try:
-            await websocket.send_json({"type": "state", "state": engine().serialize_state()})
-            while True:
-                event = await asyncio.to_thread(q.get)
-                await websocket.send_json(event)
-        except WebSocketDisconnect:
+            async with engine.watch() as watcher:
+                while True:
+                    waiting = asyncio.create_task(watcher.get())
+                    await asyncio.wait({waiting, gone}, return_when=asyncio.FIRST_COMPLETED)
+                    if gone.done():
+                        waiting.cancel()
+                        break
+                    event = waiting.result()
+                    if event["type"] == "changed":
+                        await ws.send_json({"type": "state", "state": engine.state()})
+                        await asyncio.sleep(0.1)  # 1초에 열 번이면 충분하다
+                    else:
+                        await ws.send_json(event)
+        except (WebSocketDisconnect, RuntimeError):
             pass
         finally:
-            engine().events.unsubscribe(q)
+            gone.cancel()
+            screens -= 1
+            empty_since = time.monotonic()
 
-    @app.get("/")
-    async def index():
-        index_file = WEB_DIST_DIR / "index.html"
-        if index_file.exists():
-            return FileResponse(index_file)
-        return JSONResponse(
-            {
-                "ok": True,
-                "message": "PeerSend backend is running.",
-                "hint": "Build the Vite frontend in /web to serve the UI from this process.",
-            }
-        )
+    @app.api_route("/api/{path:path}", methods=["GET", "POST", "PUT", "DELETE"])
+    async def unknown(path: str) -> None:
+        raise HTTPException(404)
 
-    @app.get("/{path:path}")
-    async def static_or_spa(path: str):
-        if path.startswith("api/"):
-            raise HTTPException(status_code=404, detail="Not found")
-        target = WEB_DIST_DIR / path
-        if target.exists() and target.is_file():
-            return FileResponse(target)
-        index_file = WEB_DIST_DIR / "index.html"
-        if index_file.exists():
-            return FileResponse(index_file)
-        return JSONResponse({"ok": False, "message": "Frontend build not found."}, status_code=404)
-
+    if web_folder().is_dir():
+        app.mount("/", Files(directory=web_folder(), html=True))
     return app
 
 
-app = create_app()
+async def _until_closed(ws: WebSocket) -> None:
+    try:
+        while True:
+            await ws.receive_text()
+    except (WebSocketDisconnect, KeyError, RuntimeError):
+        pass

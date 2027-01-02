@@ -1,0 +1,137 @@
+# v2.0.0 같은 태그는 Windows, macOS, Linux용 PeerSend를, tunnel-v2.0.0은 터널 서버를 GitHub Releases에 올린다.
+# .deb는 APT 저장소(GitHub Pages)에도 넣는다.
+# android-v2.0.0은 서명한 APK를 v2.0.0 릴리스에 더한다
+name: release
+
+on:
+  push:
+    tags: ["v*", "tunnel-v*", "android-v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
+  publish:
+    needs: test
+    if: ${{ !startsWith(github.ref_name, 'android-v') }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - if: startsWith(github.ref_name, 'tunnel-v')
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: tunnel/go.mod
+          check-latest: true
+          cache: false
+      - if: startsWith(github.ref_name, 'v') # 방금 시험한 파일을 그대로 올린다
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: "{linux-debs-*,installer-*}"
+          merge-multiple: true
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends dpkg-dev apt-utils gnupg
+      - name: Build
+        run: |
+          version="${GITHUB_REF_NAME##*v}"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::태그는 v2.0.0이나 tunnel-v2.0.0처럼 적어야 합니다."; exit 1; }
+          if [[ "$GITHUB_REF_NAME" == tunnel-v* ]]; then
+            packaging/tunnel/build_all.sh "$version" dist
+          else
+            mkdir dist
+            cp "new/peersend_${version}_amd64.deb" "new/peersend_${version}_arm64.deb" dist/ || { echo "::error::태그가 engine/version.py의 버전과 다릅니다."; exit 1; }
+            cp PeerSend-Setup.exe PeerSend-macos-arm64.dmg PeerSend-macos-x64.dmg dist/
+          fi
+      - name: Checksums
+        run: cd dist && sha256sum -- * >../SHA256SUMS && mv ../SHA256SUMS .
+      - name: Publish to gh-pages
+        env:
+          APT_GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
+        run: |
+          [[ -n "$APT_GPG_PRIVATE_KEY" ]] || { echo "::error::저장소 시크릿 APT_GPG_PRIVATE_KEY가 없습니다."; exit 1; }
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          trap 'gpgconf --kill all; rm -rf "$GNUPGHOME"' EXIT
+          install -d -m 0700 "$GNUPGHOME"
+          gpg --batch --quiet --import <<<"$APT_GPG_PRIVATE_KEY"
+          if git fetch -q --depth 1 origin gh-pages; then
+            git worktree add -q pages FETCH_HEAD
+          else
+            git worktree add -q --orphan -b gh-pages pages
+          fi
+          packaging/apt/publish.sh dist pages
+          cd pages
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -q -m "apt: publish $GITHUB_REF_NAME"
+          git push origin HEAD:gh-pages
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="PeerSend" latest=true
+          [[ "$GITHUB_REF_NAME" == v* ]] || { title="PeerSend Tunnel"; latest=false; }
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --verify-tag --latest="$latest" --title "$title ${GITHUB_REF_NAME##*v}" --notes "설치 방법: https://rhkr8521.github.io/PeerSend/"
+          gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+
+  android:
+    needs: test
+    if: startsWith(github.ref_name, 'android-v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: android-apk # 방금 시험한 앱
+      - name: Sign
+        env:
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          [[ -n "$ANDROID_KEYSTORE" && -n "$ANDROID_KEYSTORE_PASSWORD" ]] || { echo "::error::저장소 시크릿 ANDROID_KEYSTORE와 ANDROID_KEYSTORE_PASSWORD가 필요합니다."; exit 1; }
+          tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -n 1)"
+          "$tools/aapt2" dump badging app-release-unsigned.apk | grep "versionName='${GITHUB_REF_NAME#android-v}'" >/dev/null || { echo "::error::태그가 Android 앱의 버전과 다릅니다."; exit 1; }
+          trap 'rm -f "$RUNNER_TEMP/android.keystore"' EXIT
+          (umask 077; base64 -d <<<"$ANDROID_KEYSTORE" >"$RUNNER_TEMP/android.keystore")
+          key=()
+          [[ -z "$ANDROID_KEY_ALIAS" ]] || key+=(--ks-key-alias "$ANDROID_KEY_ALIAS")
+          [[ -z "$ANDROID_KEY_PASSWORD" ]] || key+=(--key-pass env:ANDROID_KEY_PASSWORD)
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/android.keystore" --ks-pass env:ANDROID_KEYSTORE_PASSWORD "${key[@]}" --v4-signing-enabled false --out PeerSend.apk app-release-unsigned.apk
+          "$tools/apksigner" verify --print-certs PeerSend.apk
+      - name: Add to the release
+        run: |
+          release="${GITHUB_REF_NAME#android-}"
+          gh release download "$release" -p SHA256SUMS
+          sed -i '/ PeerSend\.apk$/d' SHA256SUMS
+          sha256sum PeerSend.apk >>SHA256SUMS
+          gh release upload "$release" PeerSend.apk SHA256SUMS --clobber
+
+  # 사용자가 하는 그대로 공개된 주소에서 받아 본다
+  verify:
+    needs: publish
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Install from the public repository
+        run: |
+          site=https://rhkr8521.github.io/PeerSend version="${GITHUB_REF_NAME##*v}" package=peersend script=install.sh
+          [[ "$GITHUB_REF_NAME" == v* ]] || { package=peersend-tunnel; script=tunnel.sh; }
+          for _ in {1..60}; do
+            if curl -fsSL "$site/repo/dists/stable/main/binary-amd64/Packages" | grep "/${package}_${version}_amd64.deb" >/dev/null; then break; fi
+            sleep 15
+          done
+          curl -fsSL "$site/$script" | sudo bash
+          [[ "$(dpkg-query -W -f '${Version}' "$package")" == "$version" ]]

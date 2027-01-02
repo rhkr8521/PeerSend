@@ -1,0 +1,16 @@
+#!/bin/sh
+# 켜져 있으면 끈다. 켜 둔 채 파일을 바꾸면 다시 눌러도 예전 버전이 계속 쓰인다
+set -e
+running() {
+  for exe in /proc/[0-9]*/exe; do
+    if [ "$(readlink "$exe" 2>/dev/null)" = /usr/lib/peersend/PeerSend ]; then pid="${exe#/proc/}"; echo "${pid%/exe}"; fi
+  done
+}
+for signal in TERM KILL; do
+  pids="$(running)"
+  [ -n "$pids" ] || exit 0
+  # shellcheck disable=SC2086
+  kill -s "$signal" $pids 2>/dev/null || true
+  for _ in 1 2 3 4 5 6 7 8 9 10; do [ -n "$(running)" ] || exit 0; sleep 0.5; done
+done
+exit 0

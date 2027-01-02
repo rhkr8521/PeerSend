@@ -1,0 +1,328 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  tunnel:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: tunnel/go.mod
+          check-latest: true
+          cache-dependency-path: tunnel/go.sum
+      - name: Test
+        working-directory: tunnel
+        run: |
+          [[ -z "$(gofmt -l .)" ]]
+          go vet ./...
+          go test -race ./...
+      - name: Known vulnerabilities
+        working-directory: tunnel
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+      - name: Build packages
+        run: packaging/tunnel/build_all.sh 0.0.1 old && packaging/tunnel/build_all.sh 0.0.2 new
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: test-debs
+          path: |
+            old
+            new
+          if-no-files-found: error
+
+  engine:
+    needs: tunnel
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, python: "3.11" }
+          - { os: ubuntu-24.04, python: "3.13" }
+          - { os: windows-latest, python: "3.13" }
+          - { os: macos-latest, python: "3.13" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -r tests/requirements.txt
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: runner.os == 'Linux'
+        with:
+          name: test-debs
+      - name: Tunnel server for the tests
+        if: runner.os == 'Linux'
+        run: |
+          dpkg-deb -x new/*_amd64.deb tunnel-package
+          echo "PEERSEND_TUNNEL_BIN=$PWD/tunnel-package/usr/bin/peersend-tunnel" >>"$GITHUB_ENV"
+      - run: python -m pyflakes engine tests run_desktop_web.py
+      - run: python -m pytest -q -n 4
+
+  android:
+    needs: tunnel
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [29, 35]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: test-debs
+      - name: Computer side of the tests
+        run: |
+          pip install -r tests/requirements.txt
+          dpkg-deb -x new/*_amd64.deb tunnel-package
+          echo "PEERSEND_TUNNEL_BIN=$PWD/tunnel-package/usr/bin/peersend-tunnel" >>"$GITHUB_ENV"
+          echo "PEERSEND_PYTHON=$(which python)" >>"$GITHUB_ENV"
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >>"$GITHUB_ENV"
+          echo "$ANDROID_HOME/platform-tools" >>"$GITHUB_PATH"
+          echo "KERNEL==\"kvm\", GROUP=\"kvm\", MODE=\"0666\", OPTIONS+=\"static_node=kvm\"" | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: gradle-${{ matrix.api }}-${{ hashFiles('Android/**/*.gradle*', 'Android/gradle/**') }}
+          restore-keys: gradle-${{ matrix.api }}-
+      - name: Start a phone
+        run: |
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd" # 만드는 쪽과 켜는 쪽이 찾는 폴더가 다를 수 있다
+          mkdir -p "$ANDROID_AVD_HOME"
+          df -h / /mnt
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          for _ in 1 2 3; do  # 가끔 받은 파일이 깨져 있다
+            "$tools/sdkmanager" emulator "system-images;android-${{ matrix.api }};google_apis;x86_64" >/dev/null && break
+            sleep 5
+          done
+          echo no | "$tools/avdmanager" create avd -n phone -d pixel_6 -k "system-images;android-${{ matrix.api }};google_apis;x86_64"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >emulator.log 2>&1 &
+          sleep 15
+          cat emulator.log
+          pgrep -f qemu-system >/dev/null
+      - name: Build and test
+        if: matrix.api == 35
+        working-directory: Android
+        run: ./gradlew --no-daemon testDebugUnitTest lintRelease assembleRelease
+      - name: Build for the phone
+        working-directory: Android
+        run: ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest
+      - name: Real transfer on the phone
+        run: |
+          timeout 300 adb wait-for-device
+          timeout 300 adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+          for scale in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $scale 0; done
+          adb install -r Android/app/build/outputs/apk/debug/app-debug.apk
+          adb install -r Android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          python tests/android_device.py
+      - name: The app as released starts # 배포하는 앱은 코드를 줄이므로 시험한 앱과 다르다
+        if: matrix.api == 35
+        run: |
+          tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -n 1)"
+          "$JAVA_HOME/bin/keytool" -genkeypair -keystore "$RUNNER_TEMP/test.p12" -storepass testing -alias test -keyalg RSA -dname CN=test
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/test.p12" --ks-pass pass:testing --out release.apk Android/app/build/outputs/apk/release/app-release-unsigned.apk
+          adb uninstall com.rhkr8521.p2ptransfer
+          adb install -g release.apk
+          adb logcat -b crash -c
+          adb shell am start -W -n com.rhkr8521.p2ptransfer/.MainActivity
+          for _ in {1..10}; do
+            sleep 2
+            adb shell 'uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; cat /sdcard/ui.xml' >ui.xml || true
+            if grep -E 'text="(Send|보내기)"' ui.xml >/dev/null; then shown=1; break; fi
+          done
+          adb logcat -b crash -d | tee crash.log
+          [[ "${shown:-}" == 1 ]] && ! grep "com.rhkr8521.p2ptransfer" crash.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: matrix.api == 35
+        with:
+          name: android-apk
+          path: Android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+      - if: failure()
+        run: tail -50 emulator.log
+
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: tunnel/go.mod
+          cache-dependency-path: tunnel/go.sum
+      - name: Computer side of the tests
+        run: |
+          pip install -r tests/requirements.txt
+          go build -C tunnel -o "$RUNNER_TEMP/peersend-tunnel" .
+          echo "PEERSEND_TUNNEL_BIN=$RUNNER_TEMP/peersend-tunnel" >>"$GITHUB_ENV"
+          echo "PEERSEND_PYTHON=$(which python)" >>"$GITHUB_ENV"
+      - name: Protocol and transfers
+        run: swift test --package-path iOS
+      - name: Build the app and draw its screens
+        if: ${{ !cancelled() }}
+        run: |
+          device=$(xcrun simctl list devices available -j | python -c "
+          import json, sys
+          found = [d for runtime, list in sorted(json.load(sys.stdin)['devices'].items()) if 'iOS' in runtime for d in list if d['name'].startswith('iPhone')]
+          print(found[-1]['udid'])")
+          echo "DEVICE=$device" >>"$GITHUB_ENV"
+          xcrun simctl boot "$device"
+          mkdir -p "$RUNNER_TEMP/shots"
+          set -o pipefail
+          xcodebuild build-for-testing -project iOS/PeerSend/PeerSend.xcodeproj -scheme PeerSend -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/derived" CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= | grep -E "error|warning: |BUILD|\*\*" | sort -u
+          TEST_RUNNER_PEERSEND_SHOTS="$RUNNER_TEMP/shots" xcodebuild test-without-building -project iOS/PeerSend/PeerSend.xcodeproj -scheme PeerSend -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/derived" -only-testing:PeerSendTests -testLanguage ko -testRegion KR | tail -40
+      - name: Programs find each other # macOS는 허락받지 않은 프로그램의 로컬 네트워크를 막으므로 root로 한다
+        run: sudo "$(which python)" tests/nearby_mac.py
+      - name: Real transfer on the phone
+        run: python tests/ios_device.py "$DEVICE" -derivedDataPath "$RUNNER_TEMP/derived" -resultBundlePath "$RUNNER_TEMP/result.xcresult"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: iphone-screens
+          path: |
+            ${{ runner.temp }}/shots
+            ${{ runner.temp }}/result.xcresult
+          retention-days: 3
+
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - working-directory: web
+        run: npm ci --no-fund && npm audit && npm run build
+      - name: Web server settings
+        run: |
+          docker build -q -t web web
+          docker run -d --name web -p 127.0.0.1:8081:80 web
+          sleep 2
+          curl -fsSI http://127.0.0.1:8081/download | grep -i "content-security-policy: default-src 'self'"
+          curl -fsS http://127.0.0.1:8081/version.json
+
+  homepage:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: |
+          docker build -q -t homepage homepage
+          docker run -d -p 127.0.0.1:3000:3000 homepage
+          python3 tests/homepage.py http://127.0.0.1:3000
+
+  programs:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: windows-x64 }
+          - { os: macos-latest, name: macos-arm64 }
+          - { os: macos-15-intel, name: macos-x64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - run: pip install -r requirements.txt pyinstaller
+      - name: Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}/NSIS/makensis.exe")) { choco install nsis -y --no-progress }
+          packaging/windows/build_standalone_windows.ps1
+      - name: Windows install, update, uninstall
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: packaging/windows/test_installer.ps1
+      - name: macOS
+        if: runner.os == 'macOS'
+        run: |
+          packaging/macos/build_standalone_app.sh
+          packaging/macos/create_dmg.sh "$PWD/dist/macos/dist/PeerSend.app" "$PWD/dist/PeerSend-${{ matrix.name }}.dmg"
+      - name: macOS install and start
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach -quiet -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" "dist/PeerSend-${{ matrix.name }}.dmg"
+          ditto "$RUNNER_TEMP/dmg/PeerSend.app" /Applications/PeerSend.app
+          hdiutil detach -quiet "$RUNNER_TEMP/dmg"
+          codesign --verify --deep --strict /Applications/PeerSend.app
+          python tests/smoke_program.py - /Applications/PeerSend.app
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: installer-${{ matrix.name }}
+          path: ${{ runner.os == 'Windows' && 'dist/windows/PeerSend-Setup.exe' || format('dist/PeerSend-{0}.dmg', matrix.name) }}
+          if-no-files-found: error
+
+  # 만든 배포판보다 오래된 곳에서는 켜지지 않으므로 지원하는 가장 오래된 버전에서 만든다
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-22.04, arch: amd64 }
+          - { os: ubuntu-22.04-arm, arch: arm64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - run: pip install -r requirements.txt pyinstaller
+      - name: Build
+        run: |
+          packaging/linux/build.sh dist/linux
+          packaging/linux/build_deb.sh "$(python -c 'from engine.version import ENGINE_VERSION; print(ENGINE_VERSION)')" dist/linux/PeerSend new
+          packaging/linux/build_deb.sh 0.0.1 dist/linux/PeerSend old
+      - name: Install and start
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends ./new/*.deb desktop-file-utils
+          desktop-file-validate /usr/share/applications/peersend.desktop
+          python tests/smoke_program.py /usr/bin/peersend
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: linux-debs-${{ matrix.arch }}
+          path: |
+            old
+            new
+          if-no-files-found: error
+
+  apt:
+    needs: [tunnel, linux]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: "*-debs*"
+          merge-multiple: true
+      - name: Shell scripts
+        run: shellcheck -S warning $(git ls-files 'packaging/apt/*.sh' 'packaging/tunnel/*.sh' 'packaging/linux/*.sh') packaging/linux/prerm packaging/tunnel/rootfs/DEBIAN/{config,postinst,prerm,postrm} -e SC1091
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends dpkg-dev apt-utils gnupg
+      - run: packaging/apt/test_apt.sh old new ubuntu:22.04 ubuntu:24.04 ubuntu:26.04 debian:12 debian:13

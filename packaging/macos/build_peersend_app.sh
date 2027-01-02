@@ -76,12 +76,11 @@ create_python_bundle() {
     exit 1
   fi
 
-  python3 -c 'import fastapi, uvicorn, aiohttp, psutil, websockets, multipart' >/dev/null
+  python3 -c 'import fastapi, uvicorn, aiohttp, psutil, websockets, zeroconf, cryptography, keyring' >/dev/null
 
   mkdir -p "$payload_dir" "$payload_dir/web"
 
   cp "$ROOT_DIR/run_desktop_web.py" "$payload_dir/run_desktop_web.py"
-  cp "$ROOT_DIR/p2p.py" "$payload_dir/p2p.py"
   cp "$ROOT_DIR/requirements.txt" "$payload_dir/requirements.txt"
   cp -R "$ROOT_DIR/engine" "$payload_dir/engine"
   cp -R "$ROOT_DIR/web/dist" "$payload_dir/web/dist"
@@ -97,7 +96,6 @@ PAYLOAD_DIR="\$APP_DIR/Resources/app"
 PYTHON_EXECUTABLE="$python_executable"
 
 cd "\$PAYLOAD_DIR"
-export PEERSEND_OPEN_BROWSER_ON_PROTOCOL=0
 export PEERSEND_OPEN_BROWSER=1
 exec "\$PYTHON_EXECUTABLE" "\$PAYLOAD_DIR/run_desktop_web.py" "\$@"
 EOF

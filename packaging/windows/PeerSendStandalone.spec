@@ -1,15 +1,20 @@
 # -*- mode: python ; coding: utf-8 -*-
-import os
+import re
 from pathlib import Path
 
 from PyInstaller.utils.hooks import collect_submodules, copy_metadata
+from PyInstaller.utils.win32.versioninfo import (FixedFileInfo, StringFileInfo, StringStruct, StringTable, VarFileInfo, VarStruct, VSVersionInfo)
 
 
 PROJECT_ROOT = Path.cwd()
 ENTRY_SCRIPT = PROJECT_ROOT / "run_desktop_web.py"
 WEB_DIST_DIR = PROJECT_ROOT / "web" / "dist"
 ICON_PATH = PROJECT_ROOT / "icon.png"
-WINDOWS_ICON = os.getenv("PEERSEND_WINDOWS_ICON") or None
+VERSION = re.search(r'ENGINE_VERSION = "([\d.]+)"', (PROJECT_ROOT / "engine" / "version.py").read_text(encoding="utf-8")).group(1)
+NUMBERS = tuple(map(int, (VERSION + ".0").split(".")))
+TEXTS = {"CompanyName": "rhkr8521", "FileDescription": "PeerSend", "FileVersion": VERSION, "ProductName": "PeerSend", "ProductVersion": VERSION}
+VERSION_INFO = VSVersionInfo(ffi=FixedFileInfo(filevers=NUMBERS, prodvers=NUMBERS), kids=[
+    StringFileInfo([StringTable("040904B0", [StringStruct(k, v) for k, v in TEXTS.items()])]), VarFileInfo([VarStruct("Translation", [1033, 1200])])])
 datas = [
     (str(WEB_DIST_DIR), "web/dist"),
 ]
@@ -18,7 +23,7 @@ if ICON_PATH.exists():
     datas.append((str(ICON_PATH), "."))
 
 metadata = []
-for package in ("fastapi", "uvicorn", "aiohttp", "websockets", "python-multipart", "psutil", "certifi", "pydantic", "pydantic_core", "keyring"):
+for package in ("fastapi", "uvicorn", "aiohttp", "websockets", "psutil", "certifi", "pydantic", "pydantic_core", "keyring"):
     metadata += copy_metadata(package)
 
 hiddenimports = [
@@ -30,9 +35,7 @@ hiddenimports = [
     *collect_submodules("websockets"),
     *collect_submodules("keyring"),
     *collect_submodules("engine"),
-    "multipart",
-    "multipart.multipart",
-    "p2p",
+    *collect_submodules("zeroconf"),
     "tkinter",
     "tkinter.ttk",
     "tkinter.filedialog",
@@ -61,16 +64,17 @@ exe = EXE(
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
-    upx=True,
+    upx=False,
     console=False,
-    icon=WINDOWS_ICON,
+    icon=str(PROJECT_ROOT / "packaging" / "windows" / "PeerSend.ico"),
+    version=VERSION_INFO,
 )
 coll = COLLECT(
     exe,
     a.binaries,
     a.datas,
     strip=False,
-    upx=True,
+    upx=False,
     upx_exclude=[],
     name="PeerSend",
 )

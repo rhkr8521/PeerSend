@@ -6,8 +6,27 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXContainerItemProxy section */
+		6BF0DB192F81B9600039CBE4 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 6BF0DACE2F81B95F0039CBE4 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 6BF0DAD52F81B95F0039CBE4;
+			remoteInfo = PeerSend;
+		};
+		6BF0DB292F81B9600039CBE4 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 6BF0DACE2F81B95F0039CBE4 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 6BF0DAD52F81B95F0039CBE4;
+			remoteInfo = PeerSend;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		6BF0DAD62F81B95F0039CBE4 /* PeerSend.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PeerSend.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		6BF0DB112F81B9600039CBE4 /* PeerSendTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PeerSendTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		6BF0DB212F81B9600039CBE4 /* PeerSendUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PeerSendUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -16,10 +35,34 @@
 			path = PeerSend;
 			sourceTree = "<group>";
 		};
+		6BF0DB122F81B9600039CBE4 /* PeerSendTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = PeerSendTests;
+			sourceTree = "<group>";
+		};
+		6BF0DB222F81B9600039CBE4 /* PeerSendUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = PeerSendUITests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		6BF0DAD32F81B95F0039CBE4 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6BF0DB132F81B9600039CBE4 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6BF0DB232F81B9600039CBE4 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -33,6 +76,8 @@
 			isa = PBXGroup;
 			children = (
 				6BF0DAD82F81B95F0039CBE4 /* PeerSend */,
+				6BF0DB122F81B9600039CBE4 /* PeerSendTests */,
+				6BF0DB222F81B9600039CBE4 /* PeerSendUITests */,
 				6BF0DAD72F81B95F0039CBE4 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -41,6 +86,8 @@
 			isa = PBXGroup;
 			children = (
 				6BF0DAD62F81B95F0039CBE4 /* PeerSend.app */,
+				6BF0DB112F81B9600039CBE4 /* PeerSendTests.xctest */,
+				6BF0DB212F81B9600039CBE4 /* PeerSendUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -69,6 +116,48 @@
 			productName = PeerSend;
 			productReference = 6BF0DAD62F81B95F0039CBE4 /* PeerSend.app */;
 			productType = "com.apple.product-type.application";
+		};
+		6BF0DB162F81B9600039CBE4 /* PeerSendTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6BF0DB172F81B9600039CBE4 /* Build configuration list for PBXNativeTarget "PeerSendTests" */;
+			buildPhases = (
+				6BF0DB152F81B9600039CBE4 /* Sources */,
+				6BF0DB132F81B9600039CBE4 /* Frameworks */,
+				6BF0DB142F81B9600039CBE4 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				6BF0DB182F81B9600039CBE4 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				6BF0DB122F81B9600039CBE4 /* PeerSendTests */,
+			);
+			name = PeerSendTests;
+			productName = PeerSendTests;
+			productReference = 6BF0DB112F81B9600039CBE4 /* PeerSendTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		6BF0DB262F81B9600039CBE4 /* PeerSendUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6BF0DB272F81B9600039CBE4 /* Build configuration list for PBXNativeTarget "PeerSendUITests" */;
+			buildPhases = (
+				6BF0DB252F81B9600039CBE4 /* Sources */,
+				6BF0DB232F81B9600039CBE4 /* Frameworks */,
+				6BF0DB242F81B9600039CBE4 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				6BF0DB282F81B9600039CBE4 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				6BF0DB222F81B9600039CBE4 /* PeerSendUITests */,
+			);
+			name = PeerSendUITests;
+			productName = PeerSendUITests;
+			productReference = 6BF0DB212F81B9600039CBE4 /* PeerSendUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */
 
@@ -101,12 +190,28 @@
 			projectRoot = "";
 			targets = (
 				6BF0DAD52F81B95F0039CBE4 /* PeerSend */,
+				6BF0DB162F81B9600039CBE4 /* PeerSendTests */,
+				6BF0DB262F81B9600039CBE4 /* PeerSendUITests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		6BF0DAD42F81B95F0039CBE4 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6BF0DB142F81B9600039CBE4 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6BF0DB242F81B9600039CBE4 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -123,7 +228,34 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		6BF0DB152F81B9600039CBE4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6BF0DB252F81B9600039CBE4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		6BF0DB182F81B9600039CBE4 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 6BF0DAD52F81B95F0039CBE4 /* PeerSend */;
+			targetProxy = 6BF0DB192F81B9600039CBE4 /* PBXContainerItemProxy */;
+		};
+		6BF0DB282F81B9600039CBE4 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 6BF0DAD52F81B95F0039CBE4 /* PeerSend */;
+			targetProxy = 6BF0DB292F81B9600039CBE4 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		6BF0DADF2F81B9600039CBE4 /* Debug */ = {
@@ -254,7 +386,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_TEAM = AS47NN2H2P;
 				ENABLE_APPINTENTS_DEPLOYMENT_AWARE_PROCESSING = NO;
 				ENABLE_ASSISTANT_INTENTS_PROVIDER_VALIDATION = NO;
@@ -268,12 +400,10 @@
 				);
 				LM_COMPILE_TIME_EXTRACTION = NO;
 				LM_ENABLE_LINK_GENERATION = NO;
-				MARKETING_VERSION = 1.3.3;
+				MARKETING_VERSION = 2.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.rhkr8521.PeerSend;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
@@ -288,7 +418,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_TEAM = AS47NN2H2P;
 				ENABLE_APPINTENTS_DEPLOYMENT_AWARE_PROCESSING = NO;
 				ENABLE_ASSISTANT_INTENTS_PROVIDER_VALIDATION = NO;
@@ -302,14 +432,70 @@
 				);
 				LM_COMPILE_TIME_EXTRACTION = NO;
 				LM_ENABLE_LINK_GENERATION = NO;
-				MARKETING_VERSION = 1.3.3;
+				MARKETING_VERSION = 2.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.rhkr8521.PeerSend;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		6BF0DB1A2F81B9600039CBE4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = AS47NN2H2P;
+				GENERATE_INFOPLIST_FILE = YES;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PeerSend.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/PeerSend";
+				PRODUCT_BUNDLE_IDENTIFIER = com.rhkr8521.PeerSendTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		6BF0DB1B2F81B9600039CBE4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = AS47NN2H2P;
+				GENERATE_INFOPLIST_FILE = YES;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PeerSend.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/PeerSend";
+				PRODUCT_BUNDLE_IDENTIFIER = com.rhkr8521.PeerSendTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		6BF0DB2A2F81B9600039CBE4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = AS47NN2H2P;
+				GENERATE_INFOPLIST_FILE = YES;
+				TEST_TARGET_NAME = PeerSend;
+				PRODUCT_BUNDLE_IDENTIFIER = com.rhkr8521.PeerSendUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		6BF0DB2B2F81B9600039CBE4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = AS47NN2H2P;
+				GENERATE_INFOPLIST_FILE = YES;
+				TEST_TARGET_NAME = PeerSend;
+				PRODUCT_BUNDLE_IDENTIFIER = com.rhkr8521.PeerSendUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -332,6 +518,24 @@
 			buildConfigurations = (
 				6BF0DAE22F81B9600039CBE4 /* Debug */,
 				6BF0DAE32F81B9600039CBE4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		6BF0DB172F81B9600039CBE4 /* Build configuration list for PBXNativeTarget "PeerSendTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6BF0DB1A2F81B9600039CBE4 /* Debug */,
+				6BF0DB1B2F81B9600039CBE4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		6BF0DB272F81B9600039CBE4 /* Build configuration list for PBXNativeTarget "PeerSendUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6BF0DB2A2F81B9600039CBE4 /* Debug */,
+				6BF0DB2B2F81B9600039CBE4 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
