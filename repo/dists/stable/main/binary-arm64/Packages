@@ -17,6 +17,25 @@ Description: Send files straight between computers and phones
  connect with a six-digit code. Everything is end-to-end encrypted, and
  nothing is saved until the receiver accepts.
 
+Package: peersend
+Version: 2.0.1
+Architecture: arm64
+Maintainer: rhkr8521 <rhkr8521@users.noreply.github.com>
+Installed-Size: 97796
+Depends: libc6 (>= 2.35), xdg-utils, zenity | kdialog
+Filename: pool/main/p/peersend/peersend_2.0.1_arm64.deb
+Size: 30934160
+MD5sum: 094305416ceca53ffcf0ba339e52026f
+SHA1: 4e1567faf653b9dcbfbfb970f3db1d3419c99af0
+SHA256: 9ece40aae29ed9378b79def8c6af638cb1c543258d1fc59e9284becfea072bdb
+Section: net
+Priority: optional
+Homepage: https://www.peersend.kro.kr
+Description: Send files straight between computers and phones
+ Devices on the same network find each other. Devices on different networks
+ connect with a six-digit code. Everything is end-to-end encrypted, and
+ nothing is saved until the receiver accepts.
+
 Package: peersend-tunnel
 Version: 2.0.0
 Architecture: arm64

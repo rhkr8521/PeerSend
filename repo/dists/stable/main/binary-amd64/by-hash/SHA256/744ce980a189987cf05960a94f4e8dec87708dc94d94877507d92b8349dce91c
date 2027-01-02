@@ -17,6 +17,25 @@ Description: Send files straight between computers and phones
  connect with a six-digit code. Everything is end-to-end encrypted, and
  nothing is saved until the receiver accepts.
 
+Package: peersend
+Version: 2.0.1
+Architecture: amd64
+Maintainer: rhkr8521 <rhkr8521@users.noreply.github.com>
+Installed-Size: 99300
+Depends: libc6 (>= 2.35), xdg-utils, zenity | kdialog
+Filename: pool/main/p/peersend/peersend_2.0.1_amd64.deb
+Size: 32783752
+MD5sum: ce71aa0892d81f08dd815f29d675e2ab
+SHA1: 49e778ebf1f8148255e0e29f63a32544d53fe292
+SHA256: a970b1b5be26506b1ffe17492c7ebb1059d0bad7c90bb4c8091f238c20c7fe10
+Section: net
+Priority: optional
+Homepage: https://www.peersend.kro.kr
+Description: Send files straight between computers and phones
+ Devices on the same network find each other. Devices on different networks
+ connect with a six-digit code. Everything is end-to-end encrypted, and
+ nothing is saved until the receiver accepts.
+
 Package: peersend-tunnel
 Version: 2.0.0
 Architecture: amd64
@@ -27,6 +46,27 @@ Size: 2714688
 MD5sum: c49cad1cd0e9735d30b7c3ec3a23ef63
 SHA1: 762deabd19fc9a38ac9489ee0e14386468c6362b
 SHA256: 9ae7dff537d7fda4a75804e6a92e653b6846c043120a4acab5322f5755692584
+Section: net
+Priority: optional
+Homepage: https://www.peersend.kro.kr
+Description: Connects PeerSend devices that are on different networks
+ PeerSend sends files straight between computers and phones. When two devices
+ cannot reach each other, both connect out to this server and it passes the
+ encrypted bytes between them. It cannot read or store the files.
+ .
+ The server needs one open port, TCP 443, and gets its own HTTPS certificate
+ from Let's Encrypt.
+
+Package: peersend-tunnel
+Version: 2.0.1
+Architecture: amd64
+Maintainer: rhkr8521 <rhkr8521@users.noreply.github.com>
+Depends: ca-certificates, debconf (>= 0.5) | debconf-2.0, systemd
+Filename: pool/main/p/peersend-tunnel/peersend-tunnel_2.0.1_amd64.deb
+Size: 2716680
+MD5sum: 5011e0f6d76ead7c8886882e43105826
+SHA1: b3031c26bb14afa04d645f2e1011ada8ccb9b792
+SHA256: 9e8974905ddf9ceb8dcd35917434fd8227ddb8f7f573eecee86937744d3df00a
 Section: net
 Priority: optional
 Homepage: https://www.peersend.kro.kr
