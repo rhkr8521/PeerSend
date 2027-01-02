@@ -107,7 +107,10 @@ jobs:
           mkdir -p "$ANDROID_AVD_HOME"
           df -h / /mnt
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
-          "$tools/sdkmanager" emulator "system-images;android-${{ matrix.api }};google_apis;x86_64" >/dev/null
+          for _ in 1 2 3; do  # 가끔 받은 파일이 깨져 있다
+            "$tools/sdkmanager" emulator "system-images;android-${{ matrix.api }};google_apis;x86_64" >/dev/null && break
+            sleep 5
+          done
           echo no | "$tools/avdmanager" create avd -n phone -d pixel_6 -k "system-images;android-${{ matrix.api }};google_apis;x86_64"
           nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >emulator.log 2>&1 &
           sleep 15
