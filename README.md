@@ -50,11 +50,11 @@
 | **Windows** 10 이상 | [설치 파일](https://github.com/rhkr8521/PeerSend/releases/latest/download/PeerSend-Setup.exe) |
 | **macOS** | [Apple 칩](https://github.com/rhkr8521/PeerSend/releases/latest/download/PeerSend-macos-arm64.dmg) · [Intel](https://github.com/rhkr8521/PeerSend/releases/latest/download/PeerSend-macos-x64.dmg) |
 | **Linux** | [아래 명령](#linux) |
-| **Android** 10 이상 | [Google Play](https://play.google.com/store/apps/details?id=com.rhkr8521.p2ptransfer) · [APK](https://github.com/rhkr8521/PeerSend/releases/latest/download/PeerSend.apk) |
-| **iPhone, iPad** iOS 16 이상 | [App Store](https://apps.apple.com/app/id6761671034) |
+| **Android** 10 이상 | 2.0 준비 중 |
+| **iPhone, iPad** iOS 16 이상 | 2.0 준비 중 |
 
 > [!IMPORTANT]
-> 2.0은 1.x와 연결되지 않습니다. 쓰는 기기를 모두 2.0으로 업데이트하세요.
+> **1.x는 지원이 끝났습니다.** 2.0과 연결되지 않으니 PC에는 2.0을 새로 설치하세요.
 
 Windows와 Mac용 파일에는 아직 유료 인증서 서명이 없어 처음 열 때 경고가 나옵니다. Windows는 **추가 정보 > 실행**을, Mac은 **시스템 설정 > 개인정보 보호 및 보안 > 그래도 열기**를 누르세요.
 

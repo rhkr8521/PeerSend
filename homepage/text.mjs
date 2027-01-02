@@ -6,12 +6,19 @@ export const downloads = [
   { os: "windows", name: "Windows", links: [["", `${files}/PeerSend-Setup.exe`]] },
   { os: "macos", name: "macOS", links: [["Apple", `${files}/PeerSend-macos-arm64.dmg`], ["Intel", `${files}/PeerSend-macos-x64.dmg`]] },
   { os: "linux", name: "Linux", links: [["", "/linux"]] },
-  { os: "android", name: "Android", links: [["Google Play", "https://play.google.com/store/apps/details?id=com.rhkr8521.p2ptransfer"]] },
-  { os: "ios", name: "iPhone · iPad", links: [["App Store", "https://apps.apple.com/app/id6761671034"]] },
+  // 2.0 앱이 나오면 links에 스토어 주소를 넣는다. 비어 있으면 "준비 중"으로 나온다
+  { os: "android", name: "Android", links: [] },
+  { os: "ios", name: "iPhone · iPad", links: [] },
 ];
 
 // 새 글을 맨 위에 넣는다: { date: "2027-01-02", ko: ["제목", "본문"], en: ["Title", "Body"] }
-export const notices = [];
+export const notices = [
+  {
+    date: "2027-01-02",
+    ko: ["PeerSend 1.x 지원 종료", "1.x의 지원이 끝났습니다. 1.x는 2.0과 연결되지 않으니 Windows, macOS, Linux에서는 2.0을 새로 설치하세요. Android와 iPhone용 2.0은 준비 중입니다."],
+    en: ["PeerSend 1.x is no longer supported", "Support for 1.x has ended. It cannot connect to 2.0, so please install 2.0 on Windows, macOS and Linux. The 2.0 apps for Android and iPhone are on the way."],
+  },
+];
 
 export const licenses = [
   [{ ko: "PC 프로그램", en: "Desktop program" }, [
@@ -50,7 +57,7 @@ export const text = {
     how: "가까워도, 멀리 있어도", near: ["같은 Wi-Fi에서는 자동으로", "주변 기기가 목록에 나옵니다. 고르고 보내면 끝입니다."],
     far: ["다른 곳에서는 연결 코드로", "상대 기기의 여섯 자리 코드를 넣으면 연결됩니다."],
     safe: ["보내는 기기에서 잠그고, 받는 기기에서 엽니다", "터널 서버는 암호화된 데이터를 전달만 하고 저장하지 않습니다."],
-    needs: { windows: "10 이상", macos: "Apple · Intel", linux: "Ubuntu · Debian", android: "10 이상", ios: "iOS 16 이상" }, get: "받기",
+    needs: { windows: "10 이상", macos: "Apple · Intel", linux: "Ubuntu · Debian", android: "10 이상", ios: "iOS 16 이상" }, get: "받기", soon: "2.0 준비 중",
     own: ["내 터널 서버 만들기", "Ubuntu, Debian 서버에 명령 한 줄로 설치합니다."], guide: "설치 방법", copy: "복사", copied: "복사됨",
     up: "공개 터널 정상", down: "공개 터널 연결 안 됨",
     privacy: "개인정보처리방침", terms: "이용약관", licenses: "오픈소스 라이선스",
@@ -79,7 +86,7 @@ export const text = {
     how: "Near or far", near: ["Automatic on the same Wi-Fi", "Nearby devices show up in the list. Pick one and send."],
     far: ["A code from anywhere else", "Enter the six-digit code of the other device to connect."],
     safe: ["Locked on the sender, opened on the receiver", "The tunnel server only passes encrypted data along. It does not store it."],
-    needs: { windows: "10 or later", macos: "Apple · Intel", linux: "Ubuntu · Debian", android: "10 or later", ios: "iOS 16 or later" }, get: "Download",
+    needs: { windows: "10 or later", macos: "Apple · Intel", linux: "Ubuntu · Debian", android: "10 or later", ios: "iOS 16 or later" }, get: "Download", soon: "2.0 coming soon",
     own: ["Run your own tunnel server", "One command on an Ubuntu or Debian server."], guide: "How to install", copy: "Copy", copied: "Copied",
     up: "Public tunnel is up", down: "Public tunnel not reachable",
     privacy: "Privacy Policy", terms: "Terms of Service", licenses: "Open-source licenses",

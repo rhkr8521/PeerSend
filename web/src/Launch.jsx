@@ -7,8 +7,8 @@ const downloads = [
   { os: "windows", name: "Windows", links: [["", `${files}/PeerSend-Setup.exe`]] },
   { os: "macos", name: "macOS", links: [["Apple", `${files}/PeerSend-macos-arm64.dmg`], ["Intel", `${files}/PeerSend-macos-x64.dmg`]] },
   { os: "linux", name: "Linux", links: [["", "https://www.peersend.kro.kr/linux"]] },
-  { os: "android", name: "Android", links: [["Google Play", "https://play.google.com/store/apps/details?id=com.rhkr8521.p2ptransfer"]] },
-  { os: "ios", name: "iPhone · iPad", links: [["App Store", "https://apps.apple.com/app/id6761671034"]] },
+  { os: "android", name: "Android", links: [] /* 2.0 앱이 나오면 스토어 주소를 넣는다 */ },
+  { os: "ios", name: "iPhone · iPad", links: [] },
 ];
 
 function system() {
@@ -29,8 +29,9 @@ export default function Launch() {
       <section className="card hero">
         <img className="logo large" src="/icon.png" alt="" />
         <h1>PeerSend</h1>
-        {mobile ? <p>{t.launch.app}</p> : <a className="button primary wide" href="peersend://launch" onClick={() => setOpened(true)}>{t.launch.open}</a>}
+        {mobile ? <p>{mine.links.length ? t.launch.app : t.launch.soonApp}</p> : <a className="button primary wide" href="peersend://launch" onClick={() => setOpened(true)}>{t.launch.open}</a>}
         {mine.links.map(([label, link]) => <a key={link} className={`button wide ${mobile ? "primary" : ""}`} href={link}><Icon name="download" size={18} />{mobile ? label : `${t.launch.get(mine.name)}${label && ` (${label})`}`}</a>)}
+        <p>{t.launch.ended}</p>
         {opened && <p>{t.launch.help}<br /><a href="http://127.0.0.1:8765">{t.launch.running}</a></p>}
       </section>
       <h2>{t.launch.others}</h2>
@@ -39,6 +40,7 @@ export default function Launch() {
           <div key={item.os} className="card line">
             <span className={`badge ${["android", "ios"].includes(item.os) ? "orange" : ""}`}><Icon name={["android", "ios"].includes(item.os) ? "phone" : "pc"} size={22} /></span>
             <b className="grow">{item.name}</b>
+            {!item.links.length && <span className="tag soon">{t.launch.soon}</span>}
             {item.links.map(([label, link]) => <a key={link} className="button small" href={link}>{label || t.launch.download}</a>)}
           </div>
         ))}

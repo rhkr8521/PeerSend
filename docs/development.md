@@ -45,4 +45,4 @@ PR을 올리면 모든 플랫폼의 프로그램을 만들어 켜 보고, Androi
 | `ANDROID_KEYSTORE_PASSWORD` | 그 키 저장소의 비밀번호 |
 | `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | 키가 여러 개이거나 키의 비밀번호가 따로 있을 때만 |
 
-홈페이지의 Windows와 macOS 다운로드는 GitHub의 최신 릴리스로 이어집니다. Google Play와 App Store는 직접 올립니다. 모두 올린 뒤 `web/public/version.json`을 바꾸면 프로그램에 새 버전 알림이 나옵니다.
+홈페이지의 Windows와 macOS 다운로드는 GitHub의 최신 릴리스로 이어집니다. Google Play와 App Store는 직접 올립니다. 휴대폰 앱이 나오면 `homepage/text.mjs`, `web/src/Launch.jsx`, `README.md`의 "준비 중"을 스토어 주소로 바꿉니다. 모두 올린 뒤 `web/public/version.json`을 바꾸면 프로그램에 새 버전 알림이 나옵니다.

@@ -95,9 +95,9 @@ ${body}
 <div class="device phone"><b>${icon("phone", 18)}${t.phone}</b><small>${t.receiving}</small><div class="bar"><i></i></div><strong>62%</strong></div>
 <div class="flying card"><b>${icon("file", 18)}${t.file}</b><small>148 MB</small></div></div></div>`;
   const local = (link) => (link.startsWith("/") ? to(link) : link);
-  const get = (item) => each(item.links, ([label, link]) => `<a class="button" href="${local(link)}"${label ? "" : ` aria-label="${t.getFor.replace("{}", item.name)}"`}>${label || t.get}</a>`);
+  const get = (item) => (item.links.length ? "" : `<span class="tag soon">${t.soon}</span>`) + each(item.links, ([label, link]) => `<a class="button" href="${local(link)}"${label ? "" : ` aria-label="${t.getFor.replace("{}", item.name)}"`}>${label || t.get}</a>`);
   // 쓰는 기기에 맞는 단추는 page.js가 고른다
-  const mine = each(downloads, (item) => `<a class="button primary" data-for="${item.os}" href="${item.links.length === 1 ? local(item.links[0][1]) : "#download"}" hidden>${icon("download")}${mobile(item.os) ? item.links[0][0] : t.getFor.replace("{}", item.name)}</a>`);
+  const mine = each(downloads.filter((item) => item.links.length), (item) => `<a class="button primary" data-for="${item.os}" href="${item.links.length === 1 ? local(item.links[0][1]) : "#download"}" hidden>${icon("download")}${mobile(item.os) ? item.links[0][0] : t.getFor.replace("{}", item.name)}</a>`);
 
   page("index", "/", t.title, `<section class="wide hero"><div><h1>${t.hero.join("<br>")}</h1><p>${t.lead.join(" <br>")}</p>
 <div class="line">${mine}<a class="button primary" data-for="other" href="#download">${icon("download")}${t.download}</a><a class="button" data-others href="#download" hidden>${t.others}</a></div></div>
