@@ -12,6 +12,8 @@ if (mine && os !== "other") {
   one("[data-others]").hidden = mine.getAttribute("href").startsWith("#"); // 이미 전체 목록으로 가는 단추다
 }
 
+one(`[data-system="${os}"]`)?.classList.add("mine");
+
 for (const button of all("[data-copy]")) {
   if (!navigator.clipboard) break;
   const label = button.querySelector("span"), before = label.textContent;
