@@ -1,3 +1,22 @@
+Package: peersend
+Version: 2.0.0
+Architecture: amd64
+Maintainer: rhkr8521 <rhkr8521@users.noreply.github.com>
+Installed-Size: 99300
+Depends: libc6 (>= 2.35), xdg-utils, zenity | kdialog
+Filename: pool/main/p/peersend/peersend_2.0.0_amd64.deb
+Size: 32783964
+MD5sum: b0295afe77ad2ae2343b8f192985eb15
+SHA1: f4dc4eae371785f3696447943d50d00c5c2635b2
+SHA256: f8f0d41e91201abab811eefed8e7e5902621880dff720a33e3e876e76093c100
+Section: net
+Priority: optional
+Homepage: https://www.peersend.kro.kr
+Description: Send files straight between computers and phones
+ Devices on the same network find each other. Devices on different networks
+ connect with a six-digit code. Everything is end-to-end encrypted, and
+ nothing is saved until the receiver accepts.
+
 Package: peersend-tunnel
 Version: 2.0.0
 Architecture: amd64
