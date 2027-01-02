@@ -212,13 +212,6 @@ jobs:
           node-version: "24"
       - working-directory: web
         run: npm ci --no-fund && npm audit && npm run build
-      - name: Web server settings
-        run: |
-          docker build -q -t web web
-          docker run -d --name web -p 127.0.0.1:8081:80 web
-          sleep 2
-          curl -fsSI http://127.0.0.1:8081/download | grep -i "content-security-policy: default-src 'self'"
-          curl -fsS http://127.0.0.1:8081/version.json
 
   homepage:
     runs-on: ubuntu-24.04

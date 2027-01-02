@@ -1,6 +1,7 @@
 """홈페이지의 언어, 링크, 보안 헤더를 확인한다: python tests/homepage.py http://127.0.0.1:3000"""
 import gzip
 import http.client
+import json
 import re
 import sys
 import time
@@ -60,4 +61,9 @@ for path, to in (("/terms/", "/terms"), ("//example.com/", ""), ("/%5cexample.co
     answer, _ = get(path)
     place = answer.headers.get("Location", "")
     assert answer.status in (301, 404) and place == to and "X-Bad" not in answer.headers, (path, place)
+# 설치된 프로그램이 여기서 새 버전을 확인한다. 2.1.0까지는 /download를 연다
+answer, body = get("/version.json")
+assert answer.headers["Cache-Control"] == "no-cache" and re.fullmatch(r"\d+\.\d+\.\d+", json.loads(body)["version"]), body
+answer, _ = get("/download")
+assert answer.status == 302 and answer.headers["Location"] == "/#download"
 print("ok", len(PAGES) * 2, "pages,", len(seen), "links")

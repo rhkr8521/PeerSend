@@ -4,7 +4,7 @@
 |---|---|
 | `peersend.py`, `engine/` | Windows, macOS, Linux 프로그램 |
 | `desktop/` | 프로그램의 창, 트레이 메뉴, 파일이 올 때 뜨는 작은 창. 운영체제에 든 WebView2(Windows), WKWebView(macOS), WebKitGTK(Linux)로 `web/`의 화면을 보여 줍니다 |
-| `web/` | 프로그램의 화면. 웹사이트에서는 프로그램을 열거나 내려받기만 합니다 |
+| `web/` | 프로그램의 화면 |
 | `Android/`, `iOS/` | 휴대폰 앱 |
 | `tunnel/` | 터널 서버 `peersend-tunnel` (Go) |
 | `homepage/` | 홈페이지 |
@@ -33,7 +33,7 @@ PR을 올리면 모든 플랫폼의 프로그램을 만들어 켜 보고, Androi
 
 ## 배포
 
-`main`에 넣으면 홈페이지와 웹이 바로 공개됩니다. 나머지는 태그를 올리면 모든 테스트를 통과한 뒤 배포합니다.
+`main`에 넣으면 홈페이지가 바로 공개됩니다. 나머지는 태그를 올리면 모든 테스트를 통과한 뒤 배포합니다.
 
 | 태그 | 배포하는 것 |
 |---|---|
@@ -50,4 +50,4 @@ PR을 올리면 모든 플랫폼의 프로그램을 만들어 켜 보고, Androi
 | `ANDROID_KEYSTORE_PASSWORD` | 그 키 저장소의 비밀번호 |
 | `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | 키가 여러 개이거나 키의 비밀번호가 따로 있을 때만 |
 
-홈페이지의 Windows와 macOS 다운로드는 GitHub의 최신 릴리스로 이어집니다. Google Play와 App Store는 직접 올립니다. 휴대폰 앱이 나오면 `homepage/text.mjs`, `web/src/Launch.jsx`, `README.md`의 "준비 중"을 스토어 주소로 바꿉니다. 모두 올린 뒤 `web/public/version.json`을 바꾸면 프로그램에 새 버전 알림이 나옵니다.
+홈페이지의 Windows와 macOS 다운로드는 GitHub의 최신 릴리스로 이어집니다. Google Play와 App Store는 직접 올립니다. 휴대폰 앱이 나오면 `homepage/text.mjs`, `README.md`의 "준비 중"을 스토어 주소로 바꿉니다. 모두 올린 뒤 `homepage/src/version.json`을 바꾸면 프로그램에 새 버전 알림이 나옵니다.

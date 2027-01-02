@@ -66,7 +66,7 @@ async def test_other_programs_need_the_key(site):
 
 
 async def test_no_website_can_control_the_engine(site):
-    for origin in ("https://send.peersend.kro.kr", "https://www.peersend.kro.kr"):
+    for origin in ("https://www.peersend.kro.kr", "https://example.com"):
         for method in ("OPTIONS", "POST", "GET"):
             async with site.client.request(method, "/api/token", headers={"Origin": origin, "Access-Control-Request-Method": "POST"}) as reply:
                 assert reply.status == 403 and "Access-Control-Allow-Origin" not in reply.headers
