@@ -24,14 +24,42 @@ import (
 
 var version = "dev"
 
+// korean은 서버의 언어가 한국어인지 알려 준다. 설치 화면과 같은 기준이다.
+func korean() bool {
+	for _, name := range []string{"LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"} {
+		if value := os.Getenv(name); value != "" {
+			return strings.HasPrefix(value, "ko")
+		}
+	}
+	return false
+}
+
+// tr은 서버의 언어에 맞는 문구를 고른다. 로그는 늘 영어로 남긴다.
+func tr(english, inKorean string) string {
+	if korean() {
+		return inKorean
+	}
+	return english
+}
+
 const usage = `peersend-tunnel %s
 
   sudo peersend-tunnel status     show the server and how much it relays
   sudo peersend-tunnel key        show the access key of a private server
-  peersend-tunnel version
+  peersend-tunnel version         show the version
 
   Change the settings: sudo dpkg-reconfigure peersend-tunnel
   See the log:         journalctl -u peersend-tunnel
+`
+
+const usageKorean = `peersend-tunnel %s
+
+  sudo peersend-tunnel status     서버 상태와 중계한 양 보기
+  sudo peersend-tunnel key        비공개 서버의 접속 키 보기
+  peersend-tunnel version         버전 보기
+
+  설정 바꾸기: sudo dpkg-reconfigure peersend-tunnel
+  기록 보기:   journalctl -u peersend-tunnel
 `
 
 func env(name, fallback string) string {
@@ -58,7 +86,7 @@ func main() {
 	case "version":
 		fmt.Println(version)
 	default:
-		fmt.Printf(usage, version)
+		fmt.Printf(tr(usage, usageKorean), version)
 		if command != "" && command != "help" {
 			os.Exit(2)
 		}
@@ -237,10 +265,10 @@ func serveStatus(relay *Relay, started int64, domain, address string, useTLS boo
 func status() error {
 	conn, err := net.DialTimeout("unix", socketPath(), 2*time.Second)
 	if errors.Is(err, os.ErrPermission) {
-		return errors.New("run it with sudo")
+		return errors.New(tr("run it with sudo", "sudo로 실행하세요"))
 	}
 	if err != nil {
-		return errors.New("the server is not running. See why: journalctl -u peersend-tunnel -n 30")
+		return errors.New(tr("the server is not running. See why:", "서버가 꺼져 있습니다. 이유 보기:") + " journalctl -u peersend-tunnel -n 30")
 	}
 	defer conn.Close()
 	_ = conn.SetDeadline(time.Now().Add(3 * time.Second))
@@ -248,12 +276,14 @@ func status() error {
 	if err := json.NewDecoder(conn).Decode(&s); err != nil {
 		return err
 	}
-	access := "public, anyone can use it"
+	access := tr("public, anyone can use it", "공개, 누구나 쓸 수 있음")
 	if s.Private {
-		access = "private, needs the access key"
+		access = tr("private, needs the access key", "비공개, 접속 키가 필요함")
 	}
 	up := time.Since(time.Unix(s.Started, 0)).Round(time.Minute)
-	fmt.Printf("  Address     %s\n  Access      %s\n  Running     %s\n  Devices     %d waiting\n  Transfers   %d now, %d since start\n  Relayed     %s\n  Version     %s\n",
+	fmt.Printf(tr(
+		"  Address     %s\n  Access      %s\n  Running     %s\n  Devices     %d waiting\n  Transfers   %d now, %d since start\n  Relayed     %s\n  Version     %s\n",
+		"  주소        %s\n  접속        %s\n  켜진 시간   %s\n  기기        %d대 대기 중\n  전송        지금 %d건, 켠 뒤 %d건\n  중계한 양   %s\n  버전        %s\n"),
 		s.Address, access, up, s.Devices, s.Sessions, s.Served, size(s.Bytes), s.Version)
 	return nil
 }
@@ -263,10 +293,10 @@ const settingsFile = "/etc/default/peersend-tunnel"
 func showKey() error {
 	body, err := os.ReadFile(settingsFile)
 	if errors.Is(err, os.ErrPermission) {
-		return errors.New("run it with sudo")
+		return errors.New(tr("run it with sudo", "sudo로 실행하세요"))
 	}
 	if err != nil {
-		return errors.New("the server is not set up. Run: sudo dpkg-reconfigure peersend-tunnel")
+		return errors.New(tr("the server is not set up. Run:", "아직 설정하지 않았습니다. 설정하기:") + " sudo dpkg-reconfigure peersend-tunnel")
 	}
 	key := ""
 	for line := range strings.Lines(string(body)) {
@@ -275,7 +305,7 @@ func showKey() error {
 		}
 	}
 	if key == "" {
-		return errors.New("this server is public and has no access key")
+		return errors.New(tr("this server is public and has no access key", "공개 서버라서 접속 키가 없습니다"))
 	}
 	fmt.Println(key)
 	return nil

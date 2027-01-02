@@ -34,7 +34,8 @@ update() {
   quiet apt-get install -y "$1"
 }
 quiet apt-get update
-quiet apt-get install -y ca-certificates curl
+quiet apt-get install -y ca-certificates curl locales
+localedef -i ko_KR -f UTF-8 ko_KR.UTF-8
 curl -fsSL "$SITE/old/tunnel.sh" >/tmp/install.sh
 quiet env PEERSEND_SITE="$SITE/old" bash </tmp/install.sh
 first="$(version peersend-tunnel)"
@@ -44,6 +45,13 @@ update peersend-tunnel
 [[ "$(version peersend-tunnel)" != "$first" && "$(peersend-tunnel key)" == keep-me ]]
 quiet apt-get purge -y peersend-tunnel
 [[ ! -e /etc/default/peersend-tunnel ]]
+# 서버의 언어 하나로만 알린다
+english="PeerSend Tunnel is installed but not set up yet" korean="PeerSend 터널 서버를 설치했습니다"
+quiet env -u LC_ALL LANG=C.UTF-8 apt-get install -y peersend-tunnel
+grep "$english" /tmp/out >/dev/null; if grep "$korean" /tmp/out; then exit 1; fi
+quiet env -u LC_ALL LANG=ko_KR.UTF-8 apt-get install -y --reinstall peersend-tunnel
+grep "$korean" /tmp/out >/dev/null; if grep "$english" /tmp/out; then exit 1; fi
+quiet apt-get purge -y peersend-tunnel
 
 quiet apt-get install -y wget
 mv /usr/bin/curl /usr/bin/curl.off  # Ubuntu 데스크톱처럼
