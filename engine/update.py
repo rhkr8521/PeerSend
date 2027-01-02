@@ -14,7 +14,7 @@ import certifi
 
 from .version import ENGINE_VERSION
 
-URL = os.getenv("PEERSEND_VERSION_URL", "https://send.peersend.kro.kr/version.json")
+URL = os.getenv("PEERSEND_VERSION_URL", "https://www.peersend.kro.kr/version.json")
 EVERY = 24 * 60 * 60
 
 

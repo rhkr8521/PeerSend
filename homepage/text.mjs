@@ -51,7 +51,7 @@ export const licenses = [
 export const text = {
   ko: {
     title: "PeerSend - 파일을 기기에서 기기로 바로", description: "PC와 휴대폰 사이에서 사진, 영상, 문서를 클라우드에 올리지 않고 보냅니다.",
-    download: "다운로드", tunnel: "터널 서버", notice: "공지사항", open: "PeerSend 열기", menu: "메뉴", other: "English", home: "홈",
+    download: "다운로드", tunnel: "터널 서버", notice: "공지사항", menu: "메뉴", other: "English", home: "홈",
     hero: ["파일을 기기에서", "기기로 바로"], lead: ["PC와 휴대폰 사이에서 사진, 영상, 문서를", "클라우드에 올리지 않고 보냅니다."],
     getFor: "{}용 받기", others: "다른 기기용", picture: "서재 PC에서 내 휴대폰으로 사진을 보내는 그림",
     pc: "서재 PC", photos: "여행 사진 24장", phone: "내 휴대폰", receiving: "받는 중", file: "사진.zip",
@@ -80,7 +80,7 @@ export const text = {
   },
   en: {
     title: "PeerSend - Files straight from device to device", description: "Send photos, videos and documents between computers and phones without uploading them to a cloud.",
-    download: "Download", tunnel: "Tunnel server", notice: "Notices", open: "Open PeerSend", menu: "Menu", other: "한국어", home: "Home",
+    download: "Download", tunnel: "Tunnel server", notice: "Notices", menu: "Menu", other: "한국어", home: "Home",
     hero: ["Files, straight from", "device to device"], lead: ["Send photos, videos and documents between", "computers and phones, without a cloud."],
     getFor: "Get it for {}", others: "Other devices", picture: "A computer sending photos to a phone",
     pc: "Study PC", photos: "24 travel photos", phone: "My phone", receiving: "Receiving", file: "photos.zip",

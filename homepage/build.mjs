@@ -44,6 +44,7 @@ const mobile = (os) => ["android", "ios"].includes(os);
 rmSync(dist, { recursive: true, force: true });
 const style = asset("style.css"), script = asset("page.js"), logo = asset("icon.png");
 write("icon.png", read("icon.png"));
+write("version.json", read("version.json"));
 
 for (const lang of ["ko", "en"]) {
   const t = text[lang], other = lang === "ko" ? "en" : "ko";
@@ -77,7 +78,7 @@ ${name === "404" ? "" : `<link rel="canonical" href="https://www.peersend.kro.kr
 <body>
 <header class="wide top">
 <a class="brand" href="${to("/")}"><img class="logo" src="${logo}" width="38" height="38" alt="">PeerSend</a>
-<nav class="links">${links}<a class="button primary" href="https://send.peersend.kro.kr">${t.open}</a></nav>
+<nav class="links">${links}</nav>
 <details class="menu"><summary class="button square" aria-label="${t.menu}">${icon("menu", 22)}</summary><nav class="card">${links}</nav></details>
 </header>
 <main>

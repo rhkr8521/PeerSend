@@ -4,7 +4,7 @@ import Settings from "./Settings.jsx";
 import { call, droppedFiles, useEngine } from "./engine.js";
 import { browserLanguage, duration, size, spaced, systems, textFor } from "./text.js";
 
-const DOWNLOAD = "https://send.peersend.kro.kr/download";
+const DOWNLOAD = "https://www.peersend.kro.kr/#download";
 
 export default function App() {
   const [notices, setNotices] = useState([]);

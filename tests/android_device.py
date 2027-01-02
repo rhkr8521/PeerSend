@@ -40,7 +40,9 @@ def main():
     else:
         host = []
         adb("reverse", f"tcp:{bench.port}", f"tcp:{bench.port}")
-    adb("shell", "pm", "clear", PACKAGE)
+    adb("shell", "am", "force-stop", PACKAGE)
+    # pm clear를 쓰면 Android 10이 조금 뒤에 이 앱이 만든 파일의 주인 표시까지 지운다. 늦으면 시험에서 방금 받은 파일이 앱에 보이지 않는다
+    adb("shell", f"run-as {PACKAGE} sh -c 'rm -rf files shared_prefs cache; mkdir files; echo [] >files/received.json'")
     adb("shell", "pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS", check=False)
     adb("logcat", "-c")
     phone = Output(subprocess.Popen(["adb", "logcat", "-s", "-v", "raw", "PeerSendTest"], stdout=subprocess.PIPE, text=True, encoding="utf-8"))
