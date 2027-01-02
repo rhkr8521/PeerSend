@@ -1,10 +1,10 @@
-const files = "https://api-bucket.rhkr8521.com/peersend/download";
+const files = "https://github.com/rhkr8521/PeerSend/releases/latest/download";
 // Ubuntu 데스크톱에는 curl이 기본으로 들어 있지 않다
 const script = (name, fetch = "curl -fsSL") => `sudo bash -c "$(${fetch} https://rhkr8521.github.io/PeerSend/${name})"`;
 export const install = script("tunnel.sh");
 export const downloads = [
-  { os: "windows", name: "Windows", links: [["", `${files}/windows/x64/PeerSend-Setup.exe`]] },
-  { os: "macos", name: "macOS", links: [["Apple", `${files}/macos/arm64/PeerSend.dmg`], ["Intel", `${files}/macos/x64/PeerSend.dmg`]] },
+  { os: "windows", name: "Windows", links: [["", `${files}/PeerSend-Setup.exe`]] },
+  { os: "macos", name: "macOS", links: [["Apple", `${files}/PeerSend-macos-arm64.dmg`], ["Intel", `${files}/PeerSend-macos-x64.dmg`]] },
   { os: "linux", name: "Linux", links: [["", "/linux"]] },
   { os: "android", name: "Android", links: [["Google Play", "https://play.google.com/store/apps/details?id=com.rhkr8521.p2ptransfer"]] },
   { os: "ios", name: "iPhone · iPad", links: [["App Store", "https://apps.apple.com/app/id6761671034"]] },

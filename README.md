@@ -47,8 +47,8 @@
 
 | 기기 | 받기 |
 |---|---|
-| **Windows** 10 이상 | [설치 파일](https://api-bucket.rhkr8521.com/peersend/download/windows/x64/PeerSend-Setup.exe) |
-| **macOS** | [Apple 칩](https://api-bucket.rhkr8521.com/peersend/download/macos/arm64/PeerSend.dmg) · [Intel](https://api-bucket.rhkr8521.com/peersend/download/macos/x64/PeerSend.dmg) |
+| **Windows** 10 이상 | [설치 파일](https://github.com/rhkr8521/PeerSend/releases/latest/download/PeerSend-Setup.exe) |
+| **macOS** | [Apple 칩](https://github.com/rhkr8521/PeerSend/releases/latest/download/PeerSend-macos-arm64.dmg) · [Intel](https://github.com/rhkr8521/PeerSend/releases/latest/download/PeerSend-macos-x64.dmg) |
 | **Linux** | [아래 명령](#linux) |
 | **Android** 10 이상 | [Google Play](https://play.google.com/store/apps/details?id=com.rhkr8521.p2ptransfer) · [APK](https://github.com/rhkr8521/PeerSend/releases/latest/download/PeerSend.apk) |
 | **iPhone, iPad** iOS 16 이상 | [App Store](https://apps.apple.com/app/id6761671034) |

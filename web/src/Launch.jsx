@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import Icon from "./icons.jsx";
 import { browserLanguage, textFor } from "./text.js";
 
-const files = "https://api-bucket.rhkr8521.com/peersend/download";
+const files = "https://github.com/rhkr8521/PeerSend/releases/latest/download";
 const downloads = [
-  { os: "windows", name: "Windows", links: [["", `${files}/windows/x64/PeerSend-Setup.exe`]] },
-  { os: "macos", name: "macOS", links: [["Apple", `${files}/macos/arm64/PeerSend.dmg`], ["Intel", `${files}/macos/x64/PeerSend.dmg`]] },
+  { os: "windows", name: "Windows", links: [["", `${files}/PeerSend-Setup.exe`]] },
+  { os: "macos", name: "macOS", links: [["Apple", `${files}/PeerSend-macos-arm64.dmg`], ["Intel", `${files}/PeerSend-macos-x64.dmg`]] },
   { os: "linux", name: "Linux", links: [["", "https://www.peersend.kro.kr/linux"]] },
   { os: "android", name: "Android", links: [["Google Play", "https://play.google.com/store/apps/details?id=com.rhkr8521.p2ptransfer"]] },
   { os: "ios", name: "iPhone · iPad", links: [["App Store", "https://apps.apple.com/app/id6761671034"]] },
