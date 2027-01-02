@@ -6,6 +6,7 @@ import threading
 
 import gi
 
+gi.require_version("Gdk", "3.0")  # GTK 4도 있으면 새 것을 고른다
 gi.require_version("Gtk", "3.0")
 gi.require_version("WebKit2", "4.1")
 from gi.repository import Gdk, Gio, GLib, Gtk, WebKit2  # noqa: E402
@@ -67,7 +68,7 @@ class Shell:
                 self.popup.destroy()
                 self.popup = None
             if height is None:
-                self.popup = Gtk.Window(title="PeerSend", decorated=False, resizable=False, skip_taskbar_hint=True, skip_pager_hint=True)
+                self.popup = Gtk.Window(title="PeerSend", decorated=False, skip_taskbar_hint=True, skip_pager_hint=True)
                 self.popup.set_type_hint(Gdk.WindowTypeHint.NOTIFICATION)
                 self.popup.set_keep_above(True)
                 self.popup.set_accept_focus(False)  # 쓰던 창에서 글자를 치다가 받기가 눌리지 않게
@@ -76,7 +77,6 @@ class Shell:
                 self.popup.connect("delete-event", lambda *_: tell("popup_closed"))
             return
         if self.popup:
-            self.popup.get_child().set_size_request(POPUP_WIDTH, height)
             self.popup.resize(POPUP_WIDTH, height)
             display = Gdk.Display.get_default()
             area = (display.get_primary_monitor() or display.get_monitor(0)).get_workarea()

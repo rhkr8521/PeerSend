@@ -59,8 +59,7 @@ def close_window() -> None:
 
         AppHelper.callAfter(lambda: desktops[0].shell.window.performClose_(None))
     else:
-        window = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "^PeerSend$"], capture_output=True, text=True, check=True).stdout.split()[0]
-        subprocess.run(["xdotool", "windowclose" if os.getenv("PLAIN") else "windowquit", window], check=True)
+        subprocess.run(["xdotool", "key", "alt+F4"], check=True)
 
 
 def click_popup(from_right: int, from_bottom: int) -> None:
