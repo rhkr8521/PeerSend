@@ -23,7 +23,7 @@ if (-not $makensis) { $makensis = Join-Path ${env:ProgramFiles(x86)} 'NSIS\maken
 $out = (New-Item -ItemType Directory -Force setup-screens).FullName
 $app = (New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\setup-app").FullName
 Set-Content "$app\PeerSend.exe" 'test'
-foreach ($case in @(@('korean', 1042, '가까이 있거나 멀리 있는 컴퓨터와 휴대폰으로 파일을 바로 보냅니다.'), @('english', 1033, 'PeerSend sends files straight to computers and phones nearby or far away.'))) {
+foreach ($case in @(@('korean', 1042, '가까이 있거나 멀리 있는 기기로 파일을 바로 보냅니다.'), @('english', 1033, 'PeerSend sends files straight to devices nearby or far away.'))) {
   $name, $language, $expected = $case
   $setup = "$env:RUNNER_TEMP\setup-$name.exe"
   & $makensis /V2 /DVERSION=0.0.0 "/DSOURCE=$app" "/DOUTPUT=$setup" "/DTEST_LANGUAGE=$language" packaging/windows/installer.nsi

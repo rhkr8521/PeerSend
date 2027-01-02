@@ -4,7 +4,7 @@
 
 # PeerSend
 
-**파일을 기기에서 기기로 바로.** PC와 휴대폰 사이에서<br>사진, 영상, 문서를 클라우드에 올리지 않고 보냅니다.
+**파일을 기기에서 기기로 바로.** 기기와 기기 사이에서<br>사진, 영상, 문서를 클라우드에 올리지 않고 보냅니다.
 
 [![릴리스](https://img.shields.io/github/v/release/rhkr8521/PeerSend?label=%EB%A6%B4%EB%A6%AC%EC%8A%A4&color=17508f)](https://github.com/rhkr8521/PeerSend/releases/latest)
 [![테스트](https://img.shields.io/github/actions/workflow/status/rhkr8521/PeerSend/test.yml?branch=main&label=%ED%85%8C%EC%8A%A4%ED%8A%B8)](https://github.com/rhkr8521/PeerSend/actions/workflows/test.yml)

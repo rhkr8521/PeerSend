@@ -53,9 +53,9 @@ export const licenses = [
 
 export const text = {
   ko: {
-    title: "PeerSend - 파일을 기기에서 기기로 바로", description: "PC와 휴대폰 사이에서 사진, 영상, 문서를 클라우드에 올리지 않고 보냅니다.",
+    title: "PeerSend - 파일을 기기에서 기기로 바로", description: "기기와 기기 사이에서 사진, 영상, 문서를 클라우드에 올리지 않고 보냅니다.",
     download: "다운로드", tunnel: "터널 서버", notice: "공지사항", menu: "메뉴", other: "English", home: "홈",
-    hero: ["파일을 기기에서", "기기로 바로"], lead: ["PC와 휴대폰 사이에서 사진, 영상, 문서를", "클라우드에 올리지 않고 보냅니다."],
+    hero: ["파일을 기기에서", "기기로 바로"], lead: ["기기와 기기 사이에서 사진, 영상, 문서를", "클라우드에 올리지 않고 보냅니다."],
     getFor: "{}용 받기", others: "다른 기기용", picture: "서재 PC에서 내 휴대폰으로 사진을 보내는 그림",
     pc: "서재 PC", photos: "여행 사진 24장", phone: "내 휴대폰", receiving: "받는 중", file: "사진.zip",
     how: "가까워도, 멀리 있어도", near: ["같은 Wi-Fi에서는 자동으로", "주변 기기가 목록에 나옵니다. 고르고 보내면 끝입니다."],
@@ -82,9 +82,9 @@ export const text = {
     linuxCommands: [["업데이트", "sudo apt update && sudo apt install peersend"], ["방화벽(ufw) 열기", "sudo ufw allow PeerSend"], ["삭제", "sudo apt remove peersend"]],
   },
   en: {
-    title: "PeerSend - Files straight from device to device", description: "Send photos, videos and documents between computers and phones without uploading them to a cloud.",
+    title: "PeerSend - Files straight from device to device", description: "Send photos, videos and documents between any of your devices without uploading them to a cloud.",
     download: "Download", tunnel: "Tunnel server", notice: "Notices", menu: "Menu", other: "한국어", home: "Home",
-    hero: ["Files, straight from", "device to device"], lead: ["Send photos, videos and documents between", "computers and phones, without a cloud."],
+    hero: ["Files, straight from", "device to device"], lead: ["Send photos, videos and documents between", "any of your devices, without a cloud."],
     getFor: "Get it for {}", others: "Other devices", picture: "A computer sending photos to a phone",
     pc: "Study PC", photos: "24 travel photos", phone: "My phone", receiving: "Receiving", file: "photos.zip",
     how: "Near or far", near: ["Automatic on the same Wi-Fi", "Nearby devices show up in the list. Pick one and send."],

@@ -7,7 +7,7 @@ Maintainer: rhkr8521 <rhkr8521@users.noreply.github.com>
 Depends: ca-certificates, debconf (>= 0.5) | debconf-2.0, systemd
 Homepage: https://www.peersend.kro.kr
 Description: Connects PeerSend devices that are on different networks
- PeerSend sends files straight between computers and phones. When two devices
+ PeerSend sends files straight from device to device. When two devices
  cannot reach each other, both connect out to this server and it passes the
  encrypted bytes between them. It cannot read or store the files.
  .

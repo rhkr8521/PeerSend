@@ -198,7 +198,7 @@ export const terms = {
       {
         "title": "1. 서비스의 내용",
         "paragraphs": [
-          "PeerSend는 PC와 휴대폰, 또는 기기와 기기 사이에서 파일을 전송할 수 있도록 지원하는 P2P 기반 서비스입니다. 서비스는 LAN 기반 직접 연결, 터널 서버를 통한 연결, 로컬 엔진, 웹 UI, 모바일 앱 등으로 구성될 수 있습니다.",
+          "PeerSend는 기기와 기기 사이에서 파일을 전송할 수 있도록 지원하는 P2P 기반 서비스입니다. 서비스는 LAN 기반 직접 연결, 터널 서버를 통한 연결, 로컬 엔진, 웹 UI, 모바일 앱 등으로 구성될 수 있습니다.",
           "회사는 서비스의 기능, 구성, 제공 방식을 운영상 필요에 따라 변경하거나 일부를 중단할 수 있습니다."
         ]
       },
@@ -286,7 +286,7 @@ export const terms = {
       {
         "title": "1. Description of the service",
         "paragraphs": [
-          "PeerSend is a P2P-based service that supports file transfer between PCs and phones, or between devices. The service may include direct LAN connections, tunnel-server-based connections, a local engine, a web UI, and mobile apps.",
+          "PeerSend is a P2P-based service that supports file transfer between devices. The service may include direct LAN connections, tunnel-server-based connections, a local engine, a web UI, and mobile apps.",
           "The Company may change service functions, structure, and delivery methods, or discontinue parts of the service as needed for operation."
         ]
       },
