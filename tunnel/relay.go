@@ -26,8 +26,9 @@ import (
 const (
 	maxHello     = 2048
 	maxMessage   = 1<<20 + 64
-	maxWaiting   = 3  // 기기 하나에 밀려 있을 수 있는 요청
-	wrongPerIP   = 20 // WrongWindow 동안 틀릴 수 있는 횟수
+	maxCheck     = 8 << 10 // 상태 확인이 주고받을 수 있는 양
+	maxWaiting   = 3       // 기기 하나에 밀려 있을 수 있는 요청
+	wrongPerIP   = 20      // WrongWindow 동안 틀릴 수 있는 횟수
 	relayBuffer  = 64 << 10
 	writeTimeout = 60 * time.Second // 받는 쪽이 이만큼 한 덩어리도 읽지 않으면 끊는다
 )
@@ -49,6 +50,7 @@ type message struct {
 	Resume string `json:"resume,omitempty"`
 	ID     string `json:"id,omitempty"`
 	Error  string `json:"error,omitempty"`
+	Check  bool   `json:"check,omitempty"` // 상태 페이지의 확인. 통계에 넣지 않는다
 }
 
 type device struct {
@@ -56,6 +58,7 @@ type device struct {
 	ip           netip.Addr
 	conn         *websocket.Conn // 연결이 끊겨 돌아오기를 기다리는 동안에는 nil
 	waiting      int
+	check        bool
 	expire       *time.Timer
 }
 
@@ -186,7 +189,7 @@ func (r *Relay) serve(w http.ResponseWriter, req *http.Request) {
 	}
 	switch hello.T {
 	case "listen":
-		r.listen(ctx, conn, ip, hello.Resume)
+		r.listen(ctx, conn, ip, hello)
 	case "connect":
 		r.connect(ctx, conn, ip, hello.Code)
 	case "join":
@@ -287,9 +290,9 @@ func (r *Relay) newCode() string { // mu를 잡고 부른다
 	return ""
 }
 
-func (r *Relay) listen(ctx context.Context, conn *websocket.Conn, ip netip.Addr, resume string) {
+func (r *Relay) listen(ctx context.Context, conn *websocket.Conn, ip netip.Addr, hello message) {
 	r.mu.Lock()
-	d := r.byResume[resume]
+	d := r.byResume[hello.Resume]
 	var old *websocket.Conn
 	if d != nil {
 		if d.expire != nil {
@@ -300,7 +303,7 @@ func (r *Relay) listen(ctx context.Context, conn *websocket.Conn, ip netip.Addr,
 	} else {
 		// 코드가 모자라면 아무 숫자나 넣어도 누군가에게 닿는다
 		if len(r.byCode) < 100000 && r.codes[ip] < r.limits.PerIP {
-			d = &device{code: r.newCode(), resume: randomID(), ip: ip, conn: conn}
+			d = &device{code: r.newCode(), resume: randomID(), ip: ip, conn: conn, check: hello.Check}
 		}
 		if d == nil || d.code == "" {
 			r.mu.Unlock()
@@ -412,7 +415,7 @@ func (r *Relay) connect(ctx context.Context, conn *websocket.Conn, ip netip.Addr
 	if send(peer, message{T: "joined"}) != nil || send(conn, message{T: "joined"}) != nil {
 		return
 	}
-	r.relay(ctx, conn, peer)
+	r.relay(ctx, conn, peer, d.check)
 }
 
 func (r *Relay) join(conn *websocket.Conn, id string) {
@@ -433,10 +436,15 @@ func (r *Relay) join(conn *websocket.Conn, id string) {
 
 // ===== 전달 =====
 
-func (r *Relay) relay(ctx context.Context, a, b *websocket.Conn) {
-	r.sessions.Add(1)
-	r.served.Add(1)
-	defer r.sessions.Add(-1)
+func (r *Relay) relay(ctx context.Context, a, b *websocket.Conn, check bool) {
+	total, limit := &r.bytes, int64(0)
+	if check {
+		total, limit = new(atomic.Int64), maxCheck // 세지 않는 대신 파일을 보낼 만큼은 전달하지 않는다
+	} else {
+		r.sessions.Add(1)
+		r.served.Add(1)
+		defer r.sessions.Add(-1)
+	}
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	var last atomic.Int64
@@ -446,8 +454,8 @@ func (r *Relay) relay(ctx context.Context, a, b *websocket.Conn) {
 		go r.keepAlive(ctx, conn, false)
 	}
 	done := make(chan struct{}, 2)
-	go func() { r.pump(ctx, a, b, &last); done <- struct{}{} }()
-	go func() { r.pump(ctx, b, a, &last); done <- struct{}{} }()
+	go func() { r.pump(ctx, a, b, &last, total, limit); done <- struct{}{} }()
+	go func() { r.pump(ctx, b, a, &last, total, limit); done <- struct{}{} }()
 	tick := time.NewTicker(max(r.limits.Idle/8, 10*time.Millisecond))
 	defer tick.Stop()
 	for {
@@ -464,7 +472,7 @@ func (r *Relay) relay(ctx context.Context, a, b *websocket.Conn) {
 	}
 }
 
-func (r *Relay) pump(ctx context.Context, from, to *websocket.Conn, last *atomic.Int64) {
+func (r *Relay) pump(ctx context.Context, from, to *websocket.Conn, last, total *atomic.Int64, limit int64) {
 	buffer := make([]byte, relayBuffer)
 	for {
 		kind, reader, err := from.Reader(ctx)
@@ -476,7 +484,9 @@ func (r *Relay) pump(ctx context.Context, from, to *websocket.Conn, last *atomic
 			n, err := io.ReadFull(reader, buffer)
 			if n > 0 {
 				last.Store(time.Now().UnixNano())
-				r.bytes.Add(int64(n))
+				if sum := total.Add(int64(n)); limit > 0 && sum > limit {
+					return
+				}
 				write, cancel := context.WithTimeout(ctx, writeTimeout)
 				failed := to.Write(write, websocket.MessageBinary, buffer[:n])
 				cancel()
@@ -509,7 +519,7 @@ func (r *Relay) Status() Status {
 	r.mu.Lock()
 	online := 0
 	for _, d := range r.byCode {
-		if d.conn != nil {
+		if d.conn != nil && !d.check {
 			online++
 		}
 	}

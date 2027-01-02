@@ -49,7 +49,7 @@ function relay() {
       }, (bytes) => (bytes.equals(sent) ? done(taken) : failed(new Error("changed")))).onclose = () => failed(new Error("closed"));
     };
     let visitors = 0;
-    open({ t: "listen", ...(resume && { resume }) }, (message) => {
+    open({ t: "listen", check: true, ...(resume && { resume }) }, (message) => {
       if (message.t === "ready") {
         resume = message.resume;
         connect(message.code);

@@ -105,4 +105,6 @@ nonce = 0 네 개 + 순서 번호(8바이트, big-endian)     방향마다 0부�
 
 `resume`은 연결이 잠깐 끊겼다가 2분 안에 돌아왔을 때 같은 코드를 다시 쓰게 해 줍니다.
 
+상태를 확인하는 프로그램은 `listen`에 `"check": true`를 넣습니다. 서버는 이 연결을 `peersend-tunnel status`의 숫자에 넣지 않고, 8 KiB까지만 전달합니다.
+
 시험값은 [tests/vectors.json](../tests/vectors.json)에 있습니다.

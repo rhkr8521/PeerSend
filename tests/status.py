@@ -62,13 +62,13 @@ class Checker:
 def tunnel(port):
     runtime = tempfile.mkdtemp(prefix="ps-")
     process = subprocess.Popen([os.environ["PEERSEND_TUNNEL_BIN"], "serve"], env={"LISTEN": f"127.0.0.1:{port}", "TLS": "off", "RUNTIME_DIRECTORY": runtime}, stderr=subprocess.DEVNULL)
-    return process
+    return process, runtime
 
 
 def outage():
     """정상 -> 꺼짐 -> 복구"""
     port = 18431
-    server = tunnel(port)
+    server, _ = tunnel(port)
     checker = Checker(port)
     try:
         now = checker.until(lambda s: s["now"] == "up")
@@ -80,7 +80,7 @@ def outage():
         assert now["ms"] is None and now["events"][0][1:] == [None, "server"] and now["server"] < 100, now
         began = now["events"][0][0]
         checker.until(lambda s: s["now"] == "server" and s["checked"] > now["checked"])
-        server = tunnel(port)
+        server, _ = tunnel(port)
         now = checker.until(lambda s: s["now"] == "up")
         assert len(now["events"]) == 1 and now["events"][0][0] == began < now["events"][0][1] <= now["checked"], now
         assert now["days"][-1][0] >= 1 and now["uptime"][0][1] < 100, now
@@ -117,7 +117,7 @@ def history():
     hours[str(hour - 48)] = [60, 3, 50]
     old = {"since": now - 100 * DAY, "last": now - 2 * HOUR, "hours": hours, "quarters": {}, "events": [[now - 95 * DAY, now - 95 * DAY + 1, "server"], [now - 3 * HOUR, None, "server"]]}
     port = 18432
-    server = tunnel(port)
+    server, runtime = tunnel(port)
     checker = Checker(port, history=json.dumps(old))
     try:
         state = checker.until(lambda s: s["now"] == "up")
@@ -125,6 +125,8 @@ def history():
         assert all(state["days"]) and [day for day in state["days"] if any(day)] == [[1, 2]], state["days"]  # 2초씩 3번과 47번을 분으로 올림
         assert 99.9 < state["relay"] < state["server"] < 100 and state["uptime"][0][1] == 100 > state["uptime"][1][1], state
         assert len(checker.read("history.json")["hours"]) <= 91 * 24 + 1
+        status = subprocess.run([os.environ["PEERSEND_TUNNEL_BIN"], "status"], env={"RUNTIME_DIRECTORY": runtime}, capture_output=True, text=True).stdout
+        assert "0 waiting" in status and "0 now, 0 since start" in status, status
     finally:
         checker.stop()
         server.kill()
