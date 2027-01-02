@@ -1,15 +1,11 @@
 import asyncio
 import json
-import time
 
 import aiohttp
 import pytest
-import uvicorn
 
-from conftest import free_port, until
-from engine import app as app_module
-from engine import dialogs
-
+from conftest import KEY, free_port, until
+from engine import app as app_module, dialogs
 
 @pytest.fixture
 def aiohttp_reply():
@@ -33,30 +29,6 @@ def aiohttp_reply():
     return serve
 
 
-@pytest.fixture
-async def site(make, tmp_path, monkeypatch):
-    web = tmp_path / "web" / "dist"
-    web.mkdir(parents=True)
-    (web / "index.html").write_text("<title>home</title>")
-    (web / "app.js").write_text("1")
-    (tmp_path / "secret.txt").write_text("TOP SECRET")
-    monkeypatch.setattr(app_module, "web_folder", lambda: web)
-    monkeypatch.setattr(app_module.update, "URL", "http://127.0.0.1:1/version.json")  # 시험이 인터넷에 묻지 않게
-    engine, port, stopped = await make("PC"), free_port(), []
-    app = app_module.create_app(port, engine=engine, exit_when_idle=lambda: stopped.append(time.monotonic()))
-    engine.start = lambda: asyncio.sleep(0)  # make가 이미 켰다
-    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_config=None))
-    task = asyncio.create_task(server.serve())
-    await until(lambda: server.started)
-    async with aiohttp.ClientSession(f"http://127.0.0.1:{port}") as client:
-        origin = {"Origin": f"http://127.0.0.1:{port}"}
-        async with client.post("/api/token", headers=origin) as reply:
-            token = (await reply.json())["token"]
-        yield type("Site", (), {"engine": engine, "port": port, "client": client, "origin": origin, "auth": {**origin, "X-PeerSend-Token": token}, "token": token, "stopped": stopped})
-    server.should_exit = True
-    await task
-
-
 async def raw(port, request):
     reader, writer = await asyncio.open_connection("127.0.0.1", port)
     writer.write(request.encode())
@@ -77,6 +49,20 @@ async def test_other_websites_are_refused(site):
             await site.client.ws_connect("/api/events", headers={**site.origin, **headers})
     async with site.client.post("/api/token") as reply:
         assert reply.status == 403
+
+
+async def test_other_programs_need_the_key(site):
+    for headers in (site.origin, {**site.origin, "X-PeerSend-Key": "wrong"}, {"X-PeerSend-Key": KEY}):
+        async with site.client.post("/api/token", headers=headers) as reply:
+            assert reply.status == 403, headers
+    before = len(site.shell.sent)
+    for headers in ({}, {"X-PeerSend-Key": "wrong"}):
+        async with site.client.post("/api/show", headers=headers, json={}) as reply:
+            assert reply.status == 403
+    assert len(site.shell.sent) == before
+    async with site.client.post("/api/show", headers={"X-PeerSend-Key": KEY}, json={"activation": "abc"}) as reply:
+        assert reply.status == 200
+    assert site.shell.last("open") == {"do": "open", "activation": "abc"}
 
 
 async def test_no_website_can_control_the_engine(site):
@@ -102,7 +88,7 @@ async def test_new_version_is_shown(site, aiohttp_reply):
 
 async def test_everything_needs_the_token(site):
     for method, path in (("get", "state"), ("post", "refresh"), ("post", "name"), ("post", "remote"), ("post", "folder"), ("post", "folder/open"), ("post", "files"), ("put", "files"), ("delete", "files"),
-                         ("delete", "files/x"), ("post", "send"), ("post", "answer"), ("post", "cancel")):
+                         ("delete", "files/x"), ("post", "send"), ("post", "answer"), ("post", "cancel"), ("post", "program"), ("post", "popup"), ("post", "quit")):
         for headers in (site.origin, {**site.origin, "X-PeerSend-Token": "wrong"}):
             async with site.client.request(method, f"/api/{path}", headers=headers) as reply:
                 assert reply.status == 401, path
@@ -164,6 +150,8 @@ async def test_only_the_system_dialog_sets_the_folder(site, tmp_path, monkeypatc
 
 async def test_exits_after_the_last_screen_closes(site, monkeypatch):
     monkeypatch.setattr(app_module, "IDLE_EXIT", 0.5)
+    site.shell.tell({"event": "failed", "reason": "test"})  # 창을 띄울 수 없어 브라우저로 연다
+    await until(lambda: site.shell.opened == [f"http://127.0.0.1:{site.port}/#{KEY}"])
     async with site.client.ws_connect("/api/events", headers=site.origin) as ws:
         await ws.send_json({"token": site.token})
         await ws.receive_json(timeout=3)

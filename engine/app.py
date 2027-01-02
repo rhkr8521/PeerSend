@@ -1,4 +1,4 @@
-"""화면과 엔진을 잇는 웹 API. 이 PC의 브라우저로 연, 프로그램에 든 화면만 쓸 수 있다."""
+"""화면과 엔진을 잇는 웹 API. 프로그램이 연 창만 쓸 수 있다."""
 from __future__ import annotations
 
 import asyncio
@@ -8,7 +8,7 @@ import sys
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import TYPE_CHECKING, Any, Callable, Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse, PlainTextResponse
@@ -17,11 +17,16 @@ from pydantic import BaseModel, Field
 from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from desktop import autostart
+
 from . import dialogs, update
 from .engine import Engine, Failure
 from .version import ENGINE_VERSION
 
-IDLE_EXIT = float(os.getenv("PEERSEND_IDLE_EXIT_SECONDS", "15"))  # 화면이 모두 닫히고 나서
+if TYPE_CHECKING:
+    from desktop import Desktop
+
+IDLE_EXIT = float(os.getenv("PEERSEND_IDLE_EXIT_SECONDS", "15"))  # 창 대신 브라우저로 열었을 때, 화면이 모두 닫히고 나서
 FIRST_EXIT = 180.0  # 켰는데 아무 화면도 열리지 않을 때
 CONTENT_POLICY = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 
@@ -85,34 +90,50 @@ class NameBody(BaseModel):
     name: str = Field(max_length=200)
 
 
+class ProgramBody(BaseModel):
+    background: Optional[bool] = None
+    autostart: Optional[bool] = None
+
+
+class ShowBody(BaseModel):
+    activation: str = Field("", max_length=500)
+
+
+class PopupBody(BaseModel):
+    height: int = Field(ge=0, le=5000)
+
+
 class RemoteBody(BaseModel):
     on: bool
     server: str = Field("", max_length=300)
     key: Optional[str] = Field(None, max_length=200)  # 없으면 저장된 키를 그대로 쓴다
 
 
-def create_app(port: int = 8765, engine: Optional[Engine] = None, exit_when_idle: Optional[Callable[[], None]] = None) -> FastAPI:
+def create_app(port: int, engine: Engine, key: str, desktop: Optional[Desktop] = None, exit_when_idle: Optional[Callable[[], None]] = None) -> FastAPI:
     token = secrets.token_urlsafe(32)
-    engine = engine or Engine()
     screens = 0
     empty_since, had_screen = time.monotonic(), False
 
     async def watch_idle() -> None:
-        while exit_when_idle:
+        while exit_when_idle and desktop:
             await asyncio.sleep(1)
-            if not screens and not engine.busy and time.monotonic() - empty_since > (IDLE_EXIT if had_screen else FIRST_EXIT):
+            if desktop.browser and not screens and not engine.busy and time.monotonic() - empty_since > (IDLE_EXIT if had_screen else FIRST_EXIT):
                 exit_when_idle()
                 return
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         await engine.start()
+        if desktop:
+            desktop.start()
         idle, updates = asyncio.create_task(watch_idle()), asyncio.create_task(update.watch(engine.set_latest))
         try:
             yield
         finally:
             idle.cancel()
             updates.cancel()
+            if desktop:
+                await asyncio.to_thread(desktop.stop)
             await engine.stop()
 
     own = {f"127.0.0.1:{port}", f"localhost:{port}"}
@@ -124,9 +145,15 @@ def create_app(port: int = 8765, engine: Optional[Engine] = None, exit_when_idle
     async def failed(_: Request, error: Failure) -> JSONResponse:
         return JSONResponse({"error": str(error)}, 400)
 
+    def same(request: Request, header: str, expected: str) -> bool:
+        return secrets.compare_digest(request.headers.get(header, "").encode(), expected.encode())
+
     def signed_in(request: Request) -> None:
-        if not secrets.compare_digest(request.headers.get("x-peersend-token", "").encode(), token.encode()):
+        if not same(request, "x-peersend-token", token):
             raise HTTPException(401)
+
+    def screen() -> dict[str, Any]:
+        return {**engine.state(), "program": {**desktop.state(), "screens": screens} if desktop else None}
 
     @app.get("/api/health")
     async def health() -> dict[str, Any]:
@@ -134,16 +161,42 @@ def create_app(port: int = 8765, engine: Optional[Engine] = None, exit_when_idle
 
     @app.post("/api/token")
     async def get_token(request: Request) -> dict[str, str]:
-        # Origin은 브라우저가 적고 웹 페이지가 꾸며 낼 수 없다. 허용한 화면이 아니면 Guard가 이미 막았다
-        if "origin" not in request.headers:
+        # 주소를 알아도 프로그램이 창에 알려 준 값이 없으면 쓸 수 없다. 이 PC의 다른 사용자도 막는다
+        if "origin" not in request.headers or not same(request, "x-peersend-key", key):
             raise HTTPException(403)
         return {"token": token}
+
+    @app.post("/api/show")
+    async def show(request: Request, body: ShowBody) -> None:
+        if not same(request, "x-peersend-key", key):
+            raise HTTPException(403)
+        if desktop:
+            desktop.show(body.activation)
 
     api = Depends(signed_in)
 
     @app.get("/api/state", dependencies=[api])
     async def state() -> dict[str, Any]:
-        return engine.state()
+        return screen()
+
+    @app.post("/api/program", dependencies=[api])
+    async def program(body: ProgramBody) -> None:
+        if body.autostart is not None and autostart.available():
+            autostart.switch(body.autostart)
+        if body.background is not None:
+            engine.settings.background = body.background
+            engine.settings.save()
+        engine.changed()
+
+    @app.post("/api/popup", dependencies=[api])
+    async def popup(body: PopupBody) -> None:
+        if desktop:
+            desktop.popup(body.height)
+
+    @app.post("/api/quit", dependencies=[api])
+    async def quit_program() -> None:
+        if desktop:
+            desktop.quit()
 
     @app.post("/api/refresh", dependencies=[api])
     async def refresh() -> None:
@@ -218,7 +271,7 @@ def create_app(port: int = 8765, engine: Optional[Engine] = None, exit_when_idle
                         break
                     event = waiting.result()
                     if event["type"] == "changed":
-                        await ws.send_json({"type": "state", "state": engine.state()})
+                        await ws.send_json({"type": "state", "state": screen()})
                         await asyncio.sleep(0.1)  # 1초에 열 번이면 충분하다
                     else:
                         await ws.send_json(event)

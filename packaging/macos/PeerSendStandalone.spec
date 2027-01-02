@@ -7,7 +7,7 @@ from PyInstaller.utils.hooks import collect_data_files, collect_submodules, copy
 
 
 PROJECT_ROOT = Path.cwd()
-ENTRY_SCRIPT = PROJECT_ROOT / "run_desktop_web.py"
+ENTRY_SCRIPT = PROJECT_ROOT / "peersend.py"
 WEB_DIST_DIR = PROJECT_ROOT / "web" / "dist"
 ICON_PATH = os.getenv("PEERSEND_MACOS_ICON") or None
 VERSION_PATH = PROJECT_ROOT / "engine" / "version.py"
@@ -36,6 +36,7 @@ hiddenimports = sorted(
         + collect_submodules("engine")
         + [
             "PyObjCTools.AppHelper",
+            "desktop.window_mac",
             "tkinter",
             "tkinter.ttk",
             "tkinter.filedialog",
@@ -46,6 +47,8 @@ hiddenimports = sorted(
 
 datas = [
     (str(WEB_DIST_DIR), "web/dist"),
+    (str(PROJECT_ROOT / "icon.png"), "."),
+    (str(PROJECT_ROOT / "desktop" / "menubar.png"), "desktop"),
 ]
 datas += collect_data_files("certifi")
 datas += copy_metadata("fastapi")
@@ -65,7 +68,8 @@ app_info_plist = {
     "CFBundleVersion": ENGINE_VERSION,
     "NSLocalNetworkUsageDescription": "PeerSend uses your local network to discover nearby devices and transfer files directly.",
     "NSBonjourServices": ["_peersend._tcp"],
-    "LSUIElement": True,
+    "LSUIElement": True,  # 창이 열려 있을 때만 Dock에 보인다
+    "NSAppTransportSecurity": {"NSAllowsLocalNetworking": True},  # 창이 127.0.0.1의 화면을 연다
     "CFBundleURLTypes": [
         {
             "CFBundleTypeRole": "Editor",

@@ -5,7 +5,7 @@ Priority: optional
 Architecture: @ARCH@
 Installed-Size: @SIZE@
 Maintainer: rhkr8521 <rhkr8521@users.noreply.github.com>
-Depends: libc6 (>= @LIBC@), xdg-utils, zenity | kdialog
+Depends: libc6 (>= @LIBC@), xdg-utils, zenity | kdialog, python3-gi, gir1.2-webkit2-4.1, gir1.2-ayatanaappindicator3-0.1
 Homepage: https://www.peersend.kro.kr
 Description: Send files straight between computers and phones
  Devices on the same network find each other. Devices on different networks

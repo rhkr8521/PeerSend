@@ -80,9 +80,11 @@ create_python_bundle() {
 
   mkdir -p "$payload_dir" "$payload_dir/web"
 
-  cp "$ROOT_DIR/run_desktop_web.py" "$payload_dir/run_desktop_web.py"
+  cp "$ROOT_DIR/peersend.py" "$payload_dir/peersend.py"
   cp "$ROOT_DIR/requirements.txt" "$payload_dir/requirements.txt"
+  cp "$ROOT_DIR/icon.png" "$payload_dir/icon.png"
   cp -R "$ROOT_DIR/engine" "$payload_dir/engine"
+  cp -R "$ROOT_DIR/desktop" "$payload_dir/desktop"
   cp -R "$ROOT_DIR/web/dist" "$payload_dir/web/dist"
   rm -rf "$payload_dir/engine/__pycache__"
 
@@ -96,8 +98,7 @@ PAYLOAD_DIR="\$APP_DIR/Resources/app"
 PYTHON_EXECUTABLE="$python_executable"
 
 cd "\$PAYLOAD_DIR"
-export PEERSEND_OPEN_BROWSER=1
-exec "\$PYTHON_EXECUTABLE" "\$PAYLOAD_DIR/run_desktop_web.py" "\$@"
+exec "\$PYTHON_EXECUTABLE" "\$PAYLOAD_DIR/peersend.py" "\$@"
 EOF
   chmod +x "$launcher_path"
 }

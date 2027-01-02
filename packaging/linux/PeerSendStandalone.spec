@@ -5,13 +5,14 @@ from PyInstaller.utils.hooks import collect_submodules, copy_metadata
 
 
 PROJECT_ROOT = Path.cwd()
-ENTRY_SCRIPT = PROJECT_ROOT / "run_desktop_web.py"
+ENTRY_SCRIPT = PROJECT_ROOT / "peersend.py"
 WEB_DIST_DIR = PROJECT_ROOT / "web" / "dist"
 ICON_PATH = PROJECT_ROOT / "icon.png"
 
 
 datas = [
     (str(WEB_DIST_DIR), "web/dist"),
+    (str(PROJECT_ROOT / "desktop" / "window_gtk.py"), "desktop"),
 ]
 
 if ICON_PATH.exists():
@@ -29,6 +30,7 @@ hiddenimports = [
     *collect_submodules("aiohttp"),
     *collect_submodules("websockets"),
     *collect_submodules("engine"),
+    "desktop.autostart",
     *collect_submodules("zeroconf"),
     *collect_submodules("keyring"),
 ]
@@ -42,7 +44,7 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=["tkinter"],  # 파일은 zenity나 kdialog로 고른다
+    excludes=["tkinter", "gi"],  # 파일은 zenity나 kdialog로 고르고, 창은 시스템의 Python이 연다
     noarchive=False,
 )
 pyz = PYZ(a.pure)

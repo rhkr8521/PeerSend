@@ -17,19 +17,19 @@ const ko = {
   position: (file, index, total) => `${file} · ${total}개 중 ${index}번째`, perSecond: (size) => `초당 ${size}`, left: (time) => `${time} 남음`, stop: "중단",
   seconds: (n) => `${n}초`, minutes: (n) => `${n}분`, hours: (n, m) => `${n}시간 ${m}분`,
   sent: (name, n) => `${name}${toward(name)} ${n}개 보냈습니다`, received: (name, n) => `${name}에서 ${n}개 받았습니다`, partly: (n) => `${n}개는 저장했습니다`, openFolder: "폴더 열기", close: "닫기",
-  settings: "설정", name: "이 기기의 이름", folder: "저장 폴더", change: "바꾸기", notify: "파일이 오면 알림", turnOn: "켜기", on: "켜짐", remote: "멀리 있는 기기와 연결",
+  settings: "설정", name: "이 기기의 이름", folder: "저장 폴더", change: "바꾸기", autostart: "PC를 켜면 자동으로 켜기", autostartMac: "Mac을 켜면 자동으로 켜기", background: "창을 닫아도 계속 받기", quit: "PeerSend 끝내기", turnOn: "켜기", remote: "멀리 있는 기기와 연결",
   server: "터널 서버", publicServer: "공개 서버", ownServer: "직접 설치한 서버", address: "서버 주소", key: "접속 키", keySaved: "저장됨", noKey: "없으면 비워 두세요", cancel: "취소", save: "저장",
   licenses: "오픈소스 라이선스", version: (v) => `버전 ${v}`, newVersion: (v) => `새 버전 ${v}`,
-  off: "멀리 있는 기기와 연결이 꺼져 있습니다", lost: "PeerSend가 꺼졌습니다", reopen: "다시 켜기", starting: "연결하는 중",
+  off: "멀리 있는 기기와 연결이 꺼져 있습니다", lost: "PeerSend가 꺼졌습니다", denied: "PeerSend 프로그램에서 여세요", reopen: "PeerSend 열기", starting: "연결하는 중",
   remoteErrors: { denied: "접속 키가 맞지 않습니다", too_many: "너무 많이 시도했습니다. 잠시 뒤 다시 연결합니다", full: "터널 서버가 가득 찼습니다" }, remoteConnect: "터널 서버에 연결하는 중",
   errors: {
     declined: "상대가 거절했습니다", busy: "상대가 다른 파일을 주고받는 중입니다", space: "저장할 공간이 부족합니다", timeout: "상대가 답하지 않았습니다",
     cancelled: "중단했습니다", cancelled_by_peer: "상대가 중단했습니다", lost: "연결이 끊겼습니다", connect: "기기에 연결하지 못했습니다", version: "상대의 PeerSend를 업데이트해야 합니다",
     file: "파일을 읽지 못했습니다", disk: "파일을 저장하지 못했습니다", gone: "기기를 찾을 수 없습니다", files: "파일은 한 번에 1000개까지 보낼 수 있습니다",
     not_found: "코드가 맞지 않거나 상대 기기가 꺼져 있습니다", own_code: "이 기기의 코드입니다", too_many: "너무 많이 시도했습니다. 10분 뒤 다시 하세요", denied: "접속 키가 맞지 않습니다",
-    full: "터널 서버가 가득 찼습니다", server: "서버 주소가 올바르지 않습니다", folder: "폴더를 쓸 수 없습니다", other: "문제가 생겼습니다",
+    full: "터널 서버가 가득 찼습니다", server: "서버 주소가 올바르지 않습니다", folder: "폴더를 쓸 수 없습니다", autostart: "자동으로 켜기를 바꾸지 못했습니다", move_app: "PeerSend를 응용 프로그램 폴더로 옮긴 뒤 켜세요", other: "문제가 생겼습니다",
   },
-  launch: { open: "PeerSend 열기", help: "열리지 않으면 먼저 설치하세요", get: (os) => `${os}용 받기`, others: "다른 기기", download: "받기", running: "이미 켜져 있으면 화면 열기", app: "휴대폰에서는 앱을 쓰세요", soon: "2.0 준비 중", soonApp: "휴대폰 앱 2.0은 준비 중입니다", ended: "1.x는 지원이 끝났습니다. 2.0을 설치하세요." },
+  launch: { open: "PeerSend 열기", help: "열리지 않으면 먼저 설치하세요", get: (os) => `${os}용 받기`, others: "다른 기기", download: "받기", app: "휴대폰에서는 앱을 쓰세요", soon: "2.0 준비 중", soonApp: "휴대폰 앱 2.0은 준비 중입니다", ended: "1.x는 지원이 끝났습니다. 2.0을 설치하세요." },
 };
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -43,19 +43,19 @@ const en = {
   position: (file, index, total) => `${file} · ${index} of ${total}`, perSecond: (size) => `${size}/s`, left: (time) => `${time} left`, stop: "Stop",
   seconds: (n) => `${n}s`, minutes: (n) => `${n} min`, hours: (n, m) => `${n} h ${m} min`,
   sent: (name, n) => `Sent ${plural(n, "file")} to ${name}`, received: (name, n) => `Received ${plural(n, "file")} from ${name}`, partly: (n) => `${plural(n, "file")} saved`, openFolder: "Open folder", close: "Close",
-  settings: "Settings", name: "Name of this device", folder: "Save to", change: "Change", notify: "Notify me about incoming files", turnOn: "Turn on", on: "On", remote: "Connect to devices far away",
+  settings: "Settings", name: "Name of this device", folder: "Save to", change: "Change", autostart: "Open at login", autostartMac: "Open at login", background: "Keep receiving when the window is closed", quit: "Quit PeerSend", turnOn: "Turn on", remote: "Connect to devices far away",
   server: "Tunnel server", publicServer: "Public server", ownServer: "My own server", address: "Server address", key: "Access key", keySaved: "Saved", noKey: "Leave empty if there is none", cancel: "Cancel", save: "Save",
   licenses: "Open source licenses", version: (v) => `Version ${v}`, newVersion: (v) => `New version ${v}`,
-  off: "Connecting to devices far away is off", lost: "PeerSend is not running", reopen: "Start again", starting: "Connecting",
+  off: "Connecting to devices far away is off", lost: "PeerSend is not running", denied: "Use the PeerSend program", reopen: "Open PeerSend", starting: "Connecting",
   remoteErrors: { denied: "The access key is wrong", too_many: "Too many tries. Reconnecting soon", full: "The tunnel server is full" }, remoteConnect: "Connecting to the tunnel server",
   errors: {
     declined: "The other device declined", busy: "The other device is busy", space: "Not enough space", timeout: "No answer from the other device",
     cancelled: "Stopped", cancelled_by_peer: "The other device stopped", lost: "The connection was lost", connect: "Could not connect to the device", version: "PeerSend on the other device needs an update",
     file: "Could not read the file", disk: "Could not save the file", gone: "The device is gone", files: "You can send up to 1000 files at once",
     not_found: "The code is wrong or the other device is off", own_code: "That is the code of this device", too_many: "Too many tries. Try again in 10 minutes", denied: "The access key is wrong",
-    full: "The tunnel server is full", server: "That is not a valid server address", folder: "The folder cannot be used", other: "Something went wrong",
+    full: "The tunnel server is full", server: "That is not a valid server address", folder: "The folder cannot be used", autostart: "Could not change opening at login", move_app: "Move PeerSend to the Applications folder first", other: "Something went wrong",
   },
-  launch: { open: "Open PeerSend", help: "If it does not open, install it first", get: (os) => `Get it for ${os}`, others: "Other devices", download: "Get", running: "Already running? Open the screen", app: "Use the app on your phone", soon: "2.0 coming soon", soonApp: "The 2.0 phone app is on the way", ended: "1.x is no longer supported. Please install 2.0." },
+  launch: { open: "Open PeerSend", help: "If it does not open, install it first", get: (os) => `Get it for ${os}`, others: "Other devices", download: "Get", app: "Use the app on your phone", soon: "2.0 coming soon", soonApp: "The 2.0 phone app is on the way", ended: "1.x is no longer supported. Please install 2.0." },
 };
 
 export const browserLanguage = () => ((navigator.languages?.[0] || navigator.language || "").toLowerCase().startsWith("ko") ? "ko" : "en");

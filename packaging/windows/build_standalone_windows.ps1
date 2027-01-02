@@ -65,6 +65,8 @@ try {
     Remove-Item $BuildDir, $DistDir -Recurse -Force -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force -Path $BuildDir, $DistDir | Out-Null
 
+    & (Join-Path $ScriptDir "build_window.ps1")
+
     pyinstaller --noconfirm --clean `
         --distpath $DistDir `
         --workpath $BuildDir `
@@ -77,7 +79,7 @@ try {
     $makensis = Resolve-MakeNsis
     if ($makensis) {
         $setup = Join-Path $OutputDir "PeerSend-Setup.exe"
-        & $makensis /V2 "/DVERSION=$appVersion" "/DSOURCE=$AppDir" "/DOUTPUT=$setup" $InstallerScript
+        & $makensis /V2 "/DVERSION=$appVersion" "/DSOURCE=$AppDir" "/DOUTPUT=$setup" "/DWEBVIEW2=$(Join-Path $RootDir "dist\MicrosoftEdgeWebview2Setup.exe")" $InstallerScript
         if ($LASTEXITCODE) { throw "makensis failed" }
         Write-Host "Created Windows installer:"
         Write-Host "  $setup"

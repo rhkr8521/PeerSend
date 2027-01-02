@@ -8,3 +8,4 @@ cryptography>=46.0,<52
 keyring>=25,<26
 certifi>=2025.0
 pyobjc-framework-Cocoa>=11,<13; sys_platform == "darwin"
+pyobjc-framework-WebKit>=11,<13; sys_platform == "darwin"

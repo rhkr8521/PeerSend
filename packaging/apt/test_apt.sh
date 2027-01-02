@@ -60,7 +60,7 @@ quiet env PEERSEND_SITE="$SITE/old" bash </tmp/install.sh
 mv /usr/bin/curl.off /usr/bin/curl
 first="$(version peersend)"
 useradd -m person
-start() { runuser -u person -- env PEERSEND_WEB_PORT="$PORT" PEERSEND_OPEN_BROWSER=0 PEERSEND_IDLE_EXIT_SECONDS=600 PEERSEND_TUNNEL=127.0.0.1:1 PEERSEND_VERSION_URL=http://127.0.0.1:1/ peersend >/tmp/app 2>&1 & }
+start() { runuser -u person -- env PEERSEND_WEB_PORT="$PORT" PEERSEND_WINDOW=0 PEERSEND_TUNNEL=127.0.0.1:1 PEERSEND_VERSION_URL=http://127.0.0.1:1/ peersend >/tmp/app 2>&1 & }
 healthy() { for _ in {1..100}; do if curl -fsS "http://127.0.0.1:$PORT/api/health" 2>/dev/null | grep '"PeerSend Engine"' >/dev/null; then return; fi; sleep 0.2; done; cat /tmp/app; exit 1; }
 stopped() { if curl -s -o /dev/null "http://127.0.0.1:$PORT/api/health"; then echo "still running"; exit 1; fi; }
 start; healthy
