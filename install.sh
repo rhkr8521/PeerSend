@@ -5,12 +5,16 @@ main() {
   set -euo pipefail
   local package="peersend"
   local site="${PEERSEND_SITE:-https://rhkr8521.github.io/PeerSend}" keyring=/usr/share/keyrings/peersend-archive-keyring.gpg tmp
-  die() { echo "[ERR] $*" >&2; exit 1; }
-  [[ "$(id -u)" == 0 ]] || die "sudo로 실행하세요. (run with sudo)"
-  command -v apt-get >/dev/null || die "Debian이나 Ubuntu에서만 쓸 수 있습니다. (Debian or Ubuntu only)"
-  case "$(dpkg --print-architecture)" in amd64|arm64) ;; *) die "64비트 x86이나 ARM에서만 쓸 수 있습니다. (amd64 or arm64 only)" ;; esac
+  # 서버의 언어에 맞춰 한 언어로만 알린다
+  local ko=""
+  case "${LANGUAGE:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}" in ko*) ko="$(locale charmap 2>/dev/null || true)" ;; esac
+  say() { if [[ "$ko" == UTF-8 ]]; then echo "$2"; else echo "$1"; fi; }  # 영어 한국어
+  die() { echo "[ERR] $(say "$@")" >&2; exit 1; }
+  [[ "$(id -u)" == 0 ]] || die "Run this with sudo." "sudo로 실행하세요."
+  command -v apt-get >/dev/null || die "This works only on Debian and Ubuntu." "Debian이나 Ubuntu에서만 쓸 수 있습니다."
+  case "$(dpkg --print-architecture)" in amd64|arm64) ;; *) die "This works only on 64-bit x86 and ARM." "64비트 x86이나 ARM에서만 쓸 수 있습니다." ;; esac
   if [[ "$package" == peersend ]] && dpkg --compare-versions "$(dpkg-query -W -f '${Version}' libc6)" lt 2.35; then
-    die "Ubuntu 22.04나 Debian 12 이상에서만 쓸 수 있습니다. (Ubuntu 22.04 or Debian 12 or later)"
+    die "This needs Ubuntu 22.04 or Debian 12, or later." "Ubuntu 22.04나 Debian 12 이상에서만 쓸 수 있습니다."
   fi
 
   tmp="$(mktemp)"
@@ -32,6 +36,6 @@ main() {
   else
     DEBIAN_FRONTEND=noninteractive apt-get install -y "$package"
   fi
-  [[ "$package" != peersend ]] || printf '\n프로그램 목록에서 PeerSend를 누르세요. (Open PeerSend from your applications)\n'
+  [[ "$package" != peersend ]] || { echo; say "Open PeerSend from your applications." "프로그램 목록에서 PeerSend를 누르세요."; }
 }
 main "$@"
