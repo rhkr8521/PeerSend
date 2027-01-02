@@ -32,15 +32,17 @@ PR을 올리면 모든 플랫폼의 프로그램을 만들어 켜 보고, Androi
 
 | 태그 | 배포하는 것 |
 |---|---|
-| `v2.0.0` | Linux용 PeerSend(APT, GitHub Releases), Android APK(GitHub Releases) |
+| `v2.0.0` | Linux용 PeerSend(APT, GitHub Releases) |
+| `android-v2.0.0` | 서명한 Android APK. `v2.0.0` 릴리스에 더하므로 그 태그를 먼저 배포합니다 |
 | `tunnel-v2.0.0` | 터널 서버(APT, GitHub Releases) |
 
-`v` 태그의 버전은 `engine/version.py`와 `Android/app/build.gradle.kts`의 `versionName`과 같아야 합니다.
+태그의 버전은 `v`라면 `engine/version.py`와, `android-v`라면 `Android/app/build.gradle.kts`의 `versionName`과 같아야 합니다.
 
 | 저장소 시크릿 | 쓰는 곳 |
 |---|---|
 | `APT_GPG_PRIVATE_KEY` | APT 저장소 서명. 바꾸면 이미 설치한 사람이 업데이트를 받지 못합니다 |
 | `ANDROID_KEYSTORE` | APK 서명 키 저장소를 base64로 적은 것. 바꾸면 이미 설치한 사람은 지우고 다시 설치해야 합니다 |
 | `ANDROID_KEYSTORE_PASSWORD` | 그 키 저장소의 비밀번호 |
+| `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | 키가 여러 개이거나 키의 비밀번호가 따로 있을 때만 |
 
 Windows와 macOS 설치 파일, Google Play, App Store는 직접 올립니다. 모두 올린 뒤 `web/public/version.json`을 바꾸면 프로그램에 새 버전 알림이 나옵니다.
