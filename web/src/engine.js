@@ -2,6 +2,15 @@ import { useEffect, useRef, useState } from "react";
 
 let token = "";
 
+// 프로그램이 창을 열 때 주소 뒤에 붙여 준 값. 이 값이 없으면 엔진이 받아 주지 않는다
+function startKey() {
+  if (location.hash.length > 1) {
+    sessionStorage.setItem("key", location.hash.slice(1));
+    history.replaceState(null, "", location.pathname);
+  }
+  return sessionStorage.getItem("key") || "";
+}
+
 export async function call(method, path, body) {
   const file = body instanceof Blob;
   const reply = await fetch(`/api/${path}`, {
@@ -17,7 +26,7 @@ export async function call(method, path, body) {
 // 엔진의 상태를 받아 온다. 끊기면 스스로 다시 연결한다
 export function useEngine(onEvent) {
   const [state, setState] = useState(null);
-  const [link, setLink] = useState("starting"); // starting, ready, lost
+  const [link, setLink] = useState("starting"); // starting, ready, lost, denied
   const handler = useRef(onEvent);
   useEffect(() => { handler.current = onEvent; });
 
@@ -30,7 +39,9 @@ export function useEngine(onEvent) {
     };
     async function connect() {
       try {
-        token = (await (await fetch("/api/token", { method: "POST" })).json()).token;
+        const reply = await fetch("/api/token", { method: "POST", headers: { "X-PeerSend-Key": startKey() } });
+        if (reply.status === 403) return setLink("denied");
+        token = (await reply.json()).token;
         if (ended) return;
         socket = new WebSocket(`ws://${location.host}/api/events`);
       } catch {

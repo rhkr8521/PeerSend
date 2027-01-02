@@ -32,6 +32,7 @@ export const licenses = [
     ["cryptography", "Apache-2.0 · BSD-3-Clause", "https://github.com/pyca/cryptography"],
     ["keyring", "MIT", "https://github.com/jaraco/keyring"],
     ["certifi", "MPL-2.0", "https://github.com/certifi/python-certifi"],
+    ["Microsoft WebView2 SDK", "BSD-3-Clause", "https://www.nuget.org/packages/Microsoft.Web.WebView2"],
     ["PyObjC", "MIT", "https://github.com/ronaldoussoren/pyobjc"],
     ["PyInstaller", "GPL-2.0 (bootloader exception)", "https://github.com/pyinstaller/pyinstaller"],
     ["React", "MIT", "https://github.com/facebook/react"],

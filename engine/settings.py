@@ -67,6 +67,7 @@ class Settings:
     remote: bool = True
     server: str = ""  # 비어 있으면 공개 터널
     key: str = ""
+    background: bool = True  # 창을 닫아도 계속 받기
 
     def load(self) -> "Settings":
         data = {}
@@ -77,6 +78,7 @@ class Settings:
         self.name = clean_label(data.get("name")) or clean_label(socket.gethostname()) or "PC"
         self.save_path = str(data.get("save_path") or Path.home() / "Downloads")
         self.remote = data.get("remote") is not False
+        self.background = data.get("background") is not False
         with contextlib.suppress(ValueError):
             self.server = clean_server(str(data["server"])) if data.get("server") else ""
         self.key = self._load_key() if self.server else ""
@@ -84,7 +86,7 @@ class Settings:
 
     def save(self) -> None:
         # 1.x가 남긴 Tunneler 주소와 토큰은 여기서 사라진다
-        data = {"name": self.name, "save_path": self.save_path, "remote": self.remote, "server": self.server}
+        data = {"name": self.name, "save_path": self.save_path, "remote": self.remote, "server": self.server, "background": self.background}
         with contextlib.suppress(OSError):
             write_private(self.path, json.dumps(data, ensure_ascii=False, indent=2))
 

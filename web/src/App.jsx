@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Icon, { deviceIcon, fileIcon } from "./icons.jsx";
 import Settings from "./Settings.jsx";
 import { call, droppedFiles, useEngine } from "./engine.js";
@@ -33,23 +33,14 @@ export default function App() {
 
   const request = link === "ready" ? state?.request : null;
   useEffect(() => { document.documentElement.lang = state?.language || browserLanguage(); }, [state?.language]);
-  useEffect(() => {
-    document.title = request ? `● ${t.incoming(request.name)}` : "PeerSend";
-    if (!request || !document.hidden || globalThis.Notification?.permission !== "granted") return;
-    const shown = new Notification(t.incoming(request.name), { body: t.andMore(request.files[0].name, request.count), icon: "/icon.png" });
-    shown.onclick = () => { window.focus(); shown.close(); };
-    return () => shown.close();
-  }, [request?.id]);
 
-  if (!state || link === "lost") return <Offline t={t} lost={link === "lost"} />;
+  if (!state || link !== "ready") return <Offline t={t} link={link} />;
   const peer = state.peers.find((item) => item.id === picked) || (state.peers.length === 1 ? state.peers[0] : null);
   return (
     <div className="app">
       <header className="top">
-        <img className="logo" src="/icon.png" alt="" />
-        <h1>PeerSend</h1>
+        <div className="grow"><h1 className="cut">{state.name}</h1><small>{state.address}</small></div>
         {state.latest && <a className="tag" href={DOWNLOAD} target="_blank" rel="noreferrer">{t.newVersion(state.latest)}</a>}
-        <div className="me"><b>{state.name}</b><small>{state.address}</small></div>
         <button className="button square" onClick={() => setSettings(true)} aria-label={t.settings} title={t.settings}><Icon name="settings" /></button>
       </header>
       <main>
@@ -81,12 +72,55 @@ export default function App() {
   );
 }
 
-function Offline({ t, lost }) {
+function Offline({ t, link }) {
   return (
     <div className="center">
       <img className="logo large" src="/icon.png" alt="" />
-      <h1>{lost ? t.lost : t.starting}</h1>
-      {lost && <a className="button primary" href="peersend://reconnect">{t.reopen}</a>}
+      <h1>{{ lost: t.lost, denied: t.denied }[link] || t.starting}</h1>
+      {["lost", "denied"].includes(link) && <a className="button primary" href="peersend://launch">{t.reopen}</a>}
+    </div>
+  );
+}
+
+// 큰 창이 닫혀 있거나 뒤에 있을 때 파일이 오면 화면 구석에 뜨는 작은 창
+export function Popup() {
+  const [result, setResult] = useState(null);
+  const { state, link } = useEngine((event) => event.type === "finished" && event.direction === "receive" && setResult(event));
+  const t = textFor(state?.language || browserLanguage());
+  const body = useRef(null);
+  const { request, transfer } = state || {};
+  const receiving = transfer?.direction === "receive" ? transfer : null;
+  const shown = request ? "request" : receiving ? "transfer" : result && (result.count || result.error !== "declined") ? "result" : "";
+  const close = () => call("POST", "popup", { height: 0 }).catch(() => {});
+  useEffect(() => { document.documentElement.lang = state?.language || browserLanguage(); }, [state?.language]);
+  useEffect(() => { if (request) setResult(null); }, [request?.id]);
+  useEffect(() => {
+    if (link !== "ready") return;
+    // 수락한 뒤 받기 시작할 때까지는 잠깐 아무것도 없다
+    const wait = !shown ? 1500 : shown === "result" && !result.count ? 6000 : 0;
+    if (wait) { const timer = setTimeout(close, wait); return () => clearTimeout(timer); }
+  }, [link, shown]);
+  // 창은 화면의 높이에 맞춰 열린다
+  const sent = useRef(0);
+  useLayoutEffect(() => {
+    const height = Math.ceil(body.current?.getBoundingClientRect().height || 0);
+    if (!shown || height === sent.current) return;
+    sent.current = height;
+    call("POST", "popup", { height }).catch(() => {});
+  });
+  if (!shown) return null;
+  return (
+    <div className="popup" ref={body}>
+      {shown === "request" && <Request key={request.id} t={t} request={request} answer={(accept) => call("POST", "answer", { id: request.id, accept }).then(() => accept || close(), close)} />}
+      {shown === "transfer" && <Progress t={t} transfer={receiving} cancel={() => call("POST", "cancel").catch(() => {})} small />}
+      {shown === "result" && (
+        <div className={`card notice ${result.error ? "bad" : ""}`}>
+          <span className="badge"><Icon name={result.error ? "alert" : "check"} /></span>
+          <div className="grow"><b>{result.error ? t.errors[result.error] || t.errors.other : t.received(result.peer, result.count)}</b>{result.error && <small>{result.count ? t.partly(result.count) : result.peer}</small>}</div>
+          {result.count > 0 && <button className="button small" onClick={() => { call("POST", "folder/open").catch(() => {}); close(); }}>{t.openFolder}</button>}
+          <button className="plain" onClick={close} aria-label={t.close}><Icon name="close" size={18} /></button>
+        </div>
+      )}
     </div>
   );
 }
@@ -126,10 +160,23 @@ function Far({ t, remote, code, setCode, turnOn }) {
   );
 }
 
+// 창에 따라 navigator.clipboard가 막혀 있다
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const field = document.body.appendChild(Object.assign(document.createElement("textarea"), { value: text }));
+    field.select();
+    const done = document.execCommand("copy");
+    field.remove();
+    if (!done) throw new Error("copy");
+  }
+}
+
 function MyCode({ t, remote }) {
   const [copied, setCopied] = useState(false);
   if (!remote.on) return null;
-  const copy = () => navigator.clipboard.writeText(remote.code).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }, () => {});
+  const copy = () => copyText(remote.code).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }, () => {});
   return (
     <div className="mine">
       <small>{t.myCode}</small>
@@ -206,7 +253,7 @@ function Files({ t, files, run, say, to, far, busy }) {
   );
 }
 
-function Progress({ t, transfer, cancel }) {
+function Progress({ t, transfer, cancel, small }) {
   const sending = transfer.direction === "send";
   const percent = transfer.total ? Math.min(100, Math.floor((transfer.done / transfer.total) * 100)) : transfer.phase === "saving" ? 100 : 0;
   const other = <DeviceBadge os={transfer.os} />;
@@ -229,7 +276,7 @@ function Progress({ t, transfer, cancel }) {
           <small className="name">{transfer.file && t.position(transfer.file, transfer.index, transfer.count)}</small>
         </>
       ) : <b className="status">{transfer.phase === "connecting" ? t.connecting : t.waiting}</b>}
-      {transfer.pin && <Pin t={t} pin={transfer.pin} />}
+      {transfer.pin && !small && <Pin t={t} pin={transfer.pin} />}
       <div className="actions"><button className="button" onClick={cancel}>{t.stop}</button></div>
     </section>
   );

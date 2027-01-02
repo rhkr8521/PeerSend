@@ -8,4 +8,5 @@ Icon=peersend
 Categories=Network;FileTransfer;
 MimeType=x-scheme-handler/peersend;
 Terminal=false
-StartupNotify=false
+StartupNotify=true
+StartupWMClass=peersend

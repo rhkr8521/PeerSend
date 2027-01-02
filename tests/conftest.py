@@ -7,12 +7,15 @@ import sys
 import time
 from pathlib import Path
 
+import aiohttp
 import pytest
+import uvicorn
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from engine import discovery, engine as engine_module, settings as settings_module  # noqa: E402
+from desktop import Desktop  # noqa: E402
+from engine import app as app_module, discovery, engine as engine_module, settings as settings_module  # noqa: E402
 
 
 class NoDiscovery:
@@ -104,3 +107,52 @@ def relay():
         process.kill()
         process.wait()
         shutil.rmtree(runtime, ignore_errors=True)
+
+
+KEY = "key-for-the-window"
+
+
+class FakeShell:
+    """창 대신 지시를 적어 둔다"""
+
+    def __init__(self):
+        self.sent, self.opened, self.tell = [], [], None
+
+    def start(self, tell):
+        self.tell = tell
+
+    def send(self, message):
+        self.sent.append(message)
+
+    def stop(self):
+        pass
+
+    def last(self, kind):
+        return next((message for message in reversed(self.sent) if message["do"] == kind), None)
+
+
+@pytest.fixture
+async def site(make, tmp_path, monkeypatch):
+    web = tmp_path / "web" / "dist"
+    web.mkdir(parents=True)
+    (web / "index.html").write_text("<title>home</title>")
+    (web / "app.js").write_text("1")
+    (tmp_path / "secret.txt").write_text("TOP SECRET")
+    monkeypatch.setattr(app_module, "web_folder", lambda: web)
+    monkeypatch.setattr(app_module.update, "URL", "http://127.0.0.1:1/version.json")  # 시험이 인터넷에 묻지 않게
+    engine, port, stopped = await make("PC"), free_port(), []
+    shell = FakeShell()
+    monkeypatch.setattr("desktop.webbrowser.open", shell.opened.append)
+    desktop = Desktop(engine, f"http://127.0.0.1:{port}", KEY, shell, lambda: stopped.append(time.monotonic()))
+    app = app_module.create_app(port, engine, KEY, desktop, exit_when_idle=lambda: stopped.append(time.monotonic()))
+    engine.start = lambda: asyncio.sleep(0)  # make가 이미 켰다
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_config=None))
+    task = asyncio.create_task(server.serve())
+    await until(lambda: server.started)
+    async with aiohttp.ClientSession(f"http://127.0.0.1:{port}") as client:
+        origin = {"Origin": f"http://127.0.0.1:{port}"}
+        async with client.post("/api/token", headers={**origin, "X-PeerSend-Key": KEY}) as reply:
+            token = (await reply.json())["token"]
+        yield type("Site", (), {"engine": engine, "port": port, "client": client, "origin": origin, "auth": {**origin, "X-PeerSend-Token": token}, "token": token, "stopped": stopped, "shell": shell, "desktop": desktop})
+    server.should_exit = True
+    await task

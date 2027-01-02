@@ -32,7 +32,7 @@ export default function Launch() {
         {mobile ? <p>{mine.links.length ? t.launch.app : t.launch.soonApp}</p> : <a className="button primary wide" href="peersend://launch" onClick={() => setOpened(true)}>{t.launch.open}</a>}
         {mine.links.map(([label, link]) => <a key={link} className={`button wide ${mobile ? "primary" : ""}`} href={link}><Icon name="download" size={18} />{mobile ? label : `${t.launch.get(mine.name)}${label && ` (${label})`}`}</a>)}
         <p>{t.launch.ended}</p>
-        {opened && <p>{t.launch.help}<br /><a href="http://127.0.0.1:8765">{t.launch.running}</a></p>}
+        {opened && <p>{t.launch.help}</p>}
       </section>
       <h2>{t.launch.others}</h2>
       <div className="systems">

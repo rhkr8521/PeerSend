@@ -26,12 +26,17 @@ codesign --verify --deep --strict "$STAGED_APP"
 ln -s /Applications "$STAGING_DIR/Applications"
 
 rm -f "$OUTPUT_DMG"
-hdiutil create \
-  -volname "$VOLUME_NAME" \
-  -srcfolder "$STAGING_DIR" \
-  -ov \
-  -format UDZO \
-  "$OUTPUT_DMG"
+# 만든 직후의 이미지를 macOS가 잠깐 잡고 있으면 "Resource busy"로 실패한다
+for attempt in 1 2 3 4 5; do
+  hdiutil create \
+    -volname "$VOLUME_NAME" \
+    -srcfolder "$STAGING_DIR" \
+    -ov \
+    -format UDZO \
+    "$OUTPUT_DMG" && break
+  (( attempt < 5 )) || exit 1
+  sleep $(( attempt * 3 ))
+done
 
 echo "Created DMG:"
 echo "  $OUTPUT_DMG"

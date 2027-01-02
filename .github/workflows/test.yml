@@ -64,7 +64,7 @@ jobs:
         run: |
           dpkg-deb -x new/*_amd64.deb tunnel-package
           echo "PEERSEND_TUNNEL_BIN=$PWD/tunnel-package/usr/bin/peersend-tunnel" >>"$GITHUB_ENV"
-      - run: python -m pyflakes engine tests run_desktop_web.py
+      - run: python -m pyflakes engine tests peersend.py desktop
       - run: python -m pytest -q -n 4
 
   android:
@@ -253,6 +253,12 @@ jobs:
         run: |
           if (-not (Test-Path "${env:ProgramFiles(x86)}/NSIS/makensis.exe")) { choco install nsis -y --no-progress }
           packaging/windows/build_standalone_windows.ps1
+      - name: Windows window
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          pip install pillow
+          python -X utf8 tests/window.py screens
       - name: Windows install, update, uninstall
         if: runner.os == 'Windows'
         shell: pwsh
@@ -266,6 +272,17 @@ jobs:
         with:
           name: setup-screens
           path: setup-screens
+      - name: macOS window
+        if: runner.os == 'macOS'
+        run: |
+          (cd web && npm ci --no-fund && npm run build)
+          pip install 'pyobjc-framework-Quartz>=11,<13'
+          python tests/window.py screens
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ !cancelled() }}
+        with:
+          name: screens-${{ matrix.name }}
+          path: screens
       - name: macOS
         if: runner.os == 'macOS'
         run: |
@@ -311,9 +328,19 @@ jobs:
       - name: Install and start
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends ./new/*.deb desktop-file-utils
+          sudo apt-get install -y -q --no-install-recommends ./new/*.deb desktop-file-utils xvfb openbox dbus-x11 xdotool imagemagick fonts-noto-cjk
           desktop-file-validate /usr/share/applications/peersend.desktop
-          python tests/smoke_program.py /usr/bin/peersend
+          cat >desktop.sh <<'DESKTOP'
+          openbox &
+          sleep 1
+          python tests/smoke_program.py /usr/bin/peersend && python tests/window.py screens
+          DESKTOP
+          dbus-run-session -- xvfb-run -a -s "-screen 0 1280x900x24" bash desktop.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ !cancelled() }}
+        with:
+          name: screens-linux-${{ matrix.arch }}
+          path: screens
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: linux-debs-${{ matrix.arch }}

@@ -49,6 +49,8 @@ LangString ShortcutText ${LANG_ENGLISH} "Create a desktop shortcut"
 LangString ShortcutText ${LANG_KOREAN} "바탕 화면에 바로 가기 만들기"
 LangString RunText ${LANG_ENGLISH} "Open PeerSend"
 LangString RunText ${LANG_KOREAN} "PeerSend 열기"
+LangString WebViewText ${LANG_ENGLISH} "Installing Microsoft WebView2..."
+LangString WebViewText ${LANG_KOREAN} "Microsoft WebView2 설치 중..."
 LangString Unsupported ${LANG_ENGLISH} "PeerSend needs 64-bit Windows 10 or later."
 LangString Unsupported ${LANG_KOREAN} "64비트 Windows 10 이상에서 쓸 수 있습니다."
 LangString StopFailed ${LANG_ENGLISH} "The running PeerSend could not be stopped. Restart the computer and try again."
@@ -126,9 +128,10 @@ FunctionEnd
 
 ; 켜져 있으면 파일을 잡고 있으므로 닫는다
 !macro StopRunning
-  nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM PeerSend.exe'
+  nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM PeerSend.exe /IM PeerSendWindow.exe'
   Pop $0
   !insertmacro WaitUnlocked "PeerSend.exe"
+  !insertmacro WaitUnlocked "_internal\window\PeerSendWindow.exe"
 !macroend
 
 !macro CloseFirewall
@@ -155,6 +158,24 @@ FunctionEnd
       ${EndIf}
       Sleep 250
     ${Loop}
+  ${EndIf}
+!macroend
+
+; 창은 Windows의 WebView2로 그린다. Windows 11과 대부분의 Windows 10에는 이미 있다. 설치하지 못하면 PeerSend는 브라우저로 열린다
+!define WEBVIEW2_KEY "Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+!macro InstallWebView2
+  SetRegView 32
+  ReadRegStr $0 HKLM "SOFTWARE\${WEBVIEW2_KEY}" "pv"
+  SetRegView 64
+  ${If} $0 == ""
+    ReadRegStr $0 HKCU "Software\${WEBVIEW2_KEY}" "pv"
+  ${EndIf}
+  ${If} $0 == ""
+  ${OrIf} $0 == "0.0.0.0"
+    DetailPrint "$(WebViewText)"
+    InitPluginsDir
+    File "/oname=$PLUGINSDIR\webview2.exe" "${WEBVIEW2}"
+    ExecWait '"$PLUGINSDIR\webview2.exe" /silent /install' $0
   ${EndIf}
 !macroend
 
@@ -200,6 +221,9 @@ Section
   SetOutPath "$INSTDIR"
   File /r "${SOURCE}\*"
   WriteUninstaller "$INSTDIR\uninstall.exe"
+!ifdef WEBVIEW2
+  !insertmacro InstallWebView2
+!endif
   CreateShortcut "$SMPROGRAMS\PeerSend.lnk" "$INSTDIR\PeerSend.exe"
   ${If} $R0 == 1
     Call DesktopShortcut
@@ -233,6 +257,9 @@ Section "Uninstall"
   Delete "$DESKTOP\PeerSend.lnk"
   !insertmacro CloseFirewall
   RMDir /r "$INSTDIR"
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "PeerSend"  ; PC를 켜면 자동으로 켜기
+  SetShellVarContext current
+  RMDir /r "$LOCALAPPDATA\PeerSend\WebView2"
   DeleteRegKey HKLM "${LINK}"
   DeleteRegKey HKLM "${KEY}"
 SectionEnd

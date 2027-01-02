@@ -18,6 +18,11 @@
   <string>PeerSend</string>
   <key>NSLocalNetworkUsageDescription</key>
   <string>PeerSend uses your local network to discover nearby devices and transfer files directly.</string>
+  <key>NSAppTransportSecurity</key>
+  <dict>
+    <key>NSAllowsLocalNetworking</key>
+    <true/>
+  </dict>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>LSUIElement</key>

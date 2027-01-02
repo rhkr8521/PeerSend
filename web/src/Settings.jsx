@@ -9,7 +9,9 @@ export default function Settings({ t, state, close, say }) {
   const [own, setOwn] = useState(!state.remote.public);
   const [server, setServer] = useState(state.remote.public ? "" : state.remote.server);
   const [key, setKey] = useState(null); // null이면 저장된 키를 그대로 둔다
-  const [allowed, setAllowed] = useState(globalThis.Notification?.permission);
+  const program = state.program || {};
+  const [background, setBackground] = useState(program.background);
+  const [autostart, setAutostart] = useState(program.autostart);
   const [error, setError] = useState("");
   useEffect(() => { if (!dialog.current.open) dialog.current.showModal(); dialog.current.focus(); }, []);
 
@@ -21,6 +23,7 @@ export default function Settings({ t, state, close, say }) {
     try {
       if (name.trim() && name !== state.name) await call("POST", "name", { name });
       if (on !== remote.on || own === remote.public || (own && address !== remote.server) || key !== null) await call("POST", "remote", { on, server: address, key });
+      if (background !== program.background || autostart !== program.autostart) await call("POST", "program", { background, autostart });
       close();
     } catch (failure) {
       setError(t.errors[failure.message] || t.errors.other);
@@ -35,14 +38,15 @@ export default function Settings({ t, state, close, say }) {
           <div className="field"><span>{t.folder}</span>
             <div className="line"><span className="path grow" title={state.savePath}>{state.savePath}</span><button type="button" className="button small" onClick={() => call("POST", "folder").catch(say)}>{t.change}</button></div>
           </div>
-          {allowed && allowed !== "denied" && (
-            <div className="line"><span className="grow">{t.notify}</span>
-              {allowed === "granted" ? <small>{t.on}</small> : <button type="button" className="button small" onClick={() => Notification.requestPermission().then(setAllowed)}>{t.turnOn}</button>}
-            </div>
-          )}
         </div>
+        {program.background != null && (
+          <div className="group">
+            {program.autostart != null && <Switch label={state.os === "macos" ? t.autostartMac : t.autostart} on={autostart} change={setAutostart} />}
+            <Switch label={t.background} on={background} change={setBackground} />
+          </div>
+        )}
         <div className="group">
-          <label className="line"><span className="grow">{t.remote}</span><input type="checkbox" className="switch" role="switch" checked={on} onChange={(event) => setOn(event.target.checked)} /></label>
+          <Switch label={t.remote} on={on} change={setOn} />
           {on && (
             <>
               <div className="segments" role="radiogroup" aria-label={t.server}>
@@ -59,9 +63,13 @@ export default function Settings({ t, state, close, say }) {
           )}
         </div>
         {error && <p className="error" role="alert">{error}</p>}
-        <div className="actions"><button type="button" className="button" onClick={close}>{t.cancel}</button><button className="button primary">{t.save}</button></div>
+        <div className="actions">{program.tray === false && <button type="button" className="button first" onClick={() => call("POST", "quit").catch(say)}>{t.quit}</button>}<button type="button" className="button" onClick={close}>{t.cancel}</button><button className="button primary">{t.save}</button></div>
         <footer><span>{t.version(state.version)}</span><a href="https://www.peersend.kro.kr/open-source-licenses" target="_blank" rel="noreferrer">{t.licenses}</a><span className="grow right">© {new Date().getFullYear()} rhkr8521</span></footer>
       </form>
     </dialog>
   );
 }
+
+const Switch = ({ label, on, change }) => (
+  <label className="line"><span className="grow">{label}</span><input type="checkbox" className="switch" role="switch" checked={on} onChange={(event) => change(event.target.checked)} /></label>
+);

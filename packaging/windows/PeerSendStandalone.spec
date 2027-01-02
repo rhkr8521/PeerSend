@@ -7,7 +7,7 @@ from PyInstaller.utils.win32.versioninfo import (FixedFileInfo, StringFileInfo, 
 
 
 PROJECT_ROOT = Path.cwd()
-ENTRY_SCRIPT = PROJECT_ROOT / "run_desktop_web.py"
+ENTRY_SCRIPT = PROJECT_ROOT / "peersend.py"
 WEB_DIST_DIR = PROJECT_ROOT / "web" / "dist"
 ICON_PATH = PROJECT_ROOT / "icon.png"
 VERSION = re.search(r'ENGINE_VERSION = "([\d.]+)"', (PROJECT_ROOT / "engine" / "version.py").read_text(encoding="utf-8")).group(1)
@@ -17,6 +17,7 @@ VERSION_INFO = VSVersionInfo(ffi=FixedFileInfo(filevers=NUMBERS, prodvers=NUMBER
     StringFileInfo([StringTable("040904B0", [StringStruct(k, v) for k, v in TEXTS.items()])]), VarFileInfo([VarStruct("Translation", [1033, 1200])])])
 datas = [
     (str(WEB_DIST_DIR), "web/dist"),
+    (str(PROJECT_ROOT / "dist" / "window"), "window"),  # build_window.ps1이 만든다
 ]
 
 if ICON_PATH.exists():

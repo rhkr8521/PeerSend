@@ -42,16 +42,16 @@ if (@($rule).Count -ne 1 -or "$($rule.Profile)" -match 'Public|Any') { throw "fi
 python tests/smoke_program.py "$folder/PeerSend.exe".Replace('\', '/')
 if ($LASTEXITCODE) { throw 'the program does not work' }
 
-$env:PEERSEND_OPEN_BROWSER = '0'
 Start-Process "$folder\PeerSend.exe"
-Start-Sleep 5
-if (-not (Get-Process PeerSend -ErrorAction SilentlyContinue)) { throw 'PeerSend did not start' }
+Start-Sleep 8
+if (-not (Get-Process PeerSendWindow -ErrorAction SilentlyContinue)) { throw 'PeerSend did not start' }
 Install $setup '/S'
 if (@(Get-NetFirewallRule -DisplayName PeerSend).Count -ne 1) { throw 'the firewall rule was added twice' }
 'ok updated while running'
 
 Start-Process "$folder\PeerSend.exe"
 Start-Sleep 5
+Set-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run PeerSend 'test'
 Start-Process "$folder\uninstall.exe" -ArgumentList '/S', "_?=$folder" -Wait
 Remove-Item "$folder\uninstall.exe", $folder -ErrorAction SilentlyContinue
 foreach ($left in $folder, "$list\PeerSend", 'HKLM:\SOFTWARE\Classes\peersend', "$env:PUBLIC\Desktop\PeerSend.lnk") {
@@ -59,4 +59,5 @@ foreach ($left in $folder, "$list\PeerSend", 'HKLM:\SOFTWARE\Classes\peersend', 
 }
 if (Get-NetFirewallRule -DisplayName PeerSend -ErrorAction SilentlyContinue) { throw 'the firewall rule was left behind' }
 if (-not (Test-Path $settings)) { throw 'the settings were deleted' }
+if ((Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run).PeerSend) { throw 'it would still open at login' }
 'ok uninstalled, settings kept'
