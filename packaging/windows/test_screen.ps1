@@ -34,7 +34,7 @@ foreach ($case in @(@('korean', 1042, '가까이 있거나 멀리 있는 컴퓨�
     for ($i = 0; $i -lt 60 -and -not $texts.Contains($expected); $i++) {
       Start-Sleep -Milliseconds 500
       $run.Refresh()
-      if ($run.MainWindowHandle -ne 0) { $texts = [Win]::Texts($run.MainWindowHandle) }
+      if ($run.MainWindowHandle -ne 0) { $texts = [Win]::Texts($run.MainWindowHandle) -replace '\s+', ' ' }
     }
     if ($run.MainWindowHandle -ne 0) {
       $null = [Win]::SetForegroundWindow($run.MainWindowHandle)
