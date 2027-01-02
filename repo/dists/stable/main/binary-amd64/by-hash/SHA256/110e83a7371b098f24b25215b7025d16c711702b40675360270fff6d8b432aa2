@@ -17,6 +17,44 @@ Description: Send files straight between computers and phones
  connect with a six-digit code. Everything is end-to-end encrypted, and
  nothing is saved until the receiver accepts.
 
+Package: peersend
+Version: 2.0.1
+Architecture: amd64
+Maintainer: rhkr8521 <rhkr8521@users.noreply.github.com>
+Installed-Size: 99300
+Depends: libc6 (>= 2.35), xdg-utils, zenity | kdialog
+Filename: pool/main/p/peersend/peersend_2.0.1_amd64.deb
+Size: 32783752
+MD5sum: ce71aa0892d81f08dd815f29d675e2ab
+SHA1: 49e778ebf1f8148255e0e29f63a32544d53fe292
+SHA256: a970b1b5be26506b1ffe17492c7ebb1059d0bad7c90bb4c8091f238c20c7fe10
+Section: net
+Priority: optional
+Homepage: https://www.peersend.kro.kr
+Description: Send files straight between computers and phones
+ Devices on the same network find each other. Devices on different networks
+ connect with a six-digit code. Everything is end-to-end encrypted, and
+ nothing is saved until the receiver accepts.
+
+Package: peersend
+Version: 2.1.0
+Architecture: amd64
+Maintainer: rhkr8521 <rhkr8521@users.noreply.github.com>
+Installed-Size: 99360
+Depends: libc6 (>= 2.35), xdg-utils, zenity | kdialog, python3-gi, gir1.2-webkit2-4.1, gir1.2-ayatanaappindicator3-0.1
+Filename: pool/main/p/peersend/peersend_2.1.0_amd64.deb
+Size: 32833796
+MD5sum: 279d164124400573d586b824e48502e8
+SHA1: 91cd13aa9787475a932dc5bf162d662479cd0928
+SHA256: 77201ee28dee242d2a84a56d279c4e932384e6777ea36c8d435b291303197c95
+Section: net
+Priority: optional
+Homepage: https://www.peersend.kro.kr
+Description: Send files straight between computers and phones
+ Devices on the same network find each other. Devices on different networks
+ connect with a six-digit code. Everything is end-to-end encrypted, and
+ nothing is saved until the receiver accepts.
+
 Package: peersend-tunnel
 Version: 2.0.0
 Architecture: amd64
