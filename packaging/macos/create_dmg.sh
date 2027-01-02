@@ -14,25 +14,15 @@ cleanup() {
 }
 trap cleanup EXIT
 
-sanitize_bundle() {
-  local target="$1"
-  xattr -cr "$target" || true
-  for attr in com.apple.FinderInfo 'com.apple.fileprovider.fpfs#P' com.apple.provenance; do
-    find "$target" -exec xattr -d "$attr" {} \; 2>/dev/null || true
-    find -P "$target" -type l -exec xattr -s -d "$attr" {} \; 2>/dev/null || true
-  done
-}
-
 if [[ ! -d "$APP_PATH" ]]; then
   echo "error: app not found: $APP_PATH" >&2
   exit 1
 fi
 
 mkdir -p "$(dirname "$OUTPUT_DMG")" "$STAGING_DIR"
-cp -R "$APP_PATH" "$STAGING_DIR/"
-sanitize_bundle "$STAGED_APP"
-codesign --remove-signature "$STAGED_APP" || true
-codesign --force --deep --sign - "$STAGED_APP" >/dev/null 2>&1 || true
+# 앞에서 한 서명을 그대로 둔다
+ditto "$APP_PATH" "$STAGED_APP"
+codesign --verify --deep --strict "$STAGED_APP"
 ln -s /Applications "$STAGING_DIR/Applications"
 
 rm -f "$OUTPUT_DMG"

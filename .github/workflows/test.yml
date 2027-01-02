@@ -258,7 +258,20 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           packaging/macos/build_standalone_app.sh
-          python tests/smoke_program.py - "$PWD/dist/macos/dist/PeerSend.app"
+          packaging/macos/create_dmg.sh "$PWD/dist/macos/dist/PeerSend.app" "$PWD/dist/PeerSend-${{ matrix.name }}.dmg"
+      - name: macOS install and start
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach -quiet -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" "dist/PeerSend-${{ matrix.name }}.dmg"
+          ditto "$RUNNER_TEMP/dmg/PeerSend.app" /Applications/PeerSend.app
+          hdiutil detach -quiet "$RUNNER_TEMP/dmg"
+          codesign --verify --deep --strict /Applications/PeerSend.app
+          python tests/smoke_program.py - /Applications/PeerSend.app
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: installer-${{ matrix.name }}
+          path: ${{ runner.os == 'Windows' && 'dist/windows/PeerSend-Setup.exe' || format('dist/PeerSend-{0}.dmg', matrix.name) }}
+          if-no-files-found: error
 
   # 만든 배포판보다 오래된 곳에서는 켜지지 않으므로 지원하는 가장 오래된 버전에서 만든다
   linux:

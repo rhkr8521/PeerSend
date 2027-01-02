@@ -1,4 +1,5 @@
-# v2.0.0 같은 태그는 Linux용 PeerSend를, tunnel-v2.0.0은 터널 서버를 APT 저장소(GitHub Pages)와 GitHub Releases에 올린다.
+# v2.0.0 같은 태그는 Windows, macOS, Linux용 PeerSend를, tunnel-v2.0.0은 터널 서버를 GitHub Releases에 올린다.
+# .deb는 APT 저장소(GitHub Pages)에도 넣는다.
 # android-v2.0.0은 서명한 APK를 v2.0.0 릴리스에 더한다
 name: release
 
@@ -34,7 +35,7 @@ jobs:
       - if: startsWith(github.ref_name, 'v') # 방금 시험한 파일을 그대로 올린다
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          pattern: linux-debs-*
+          pattern: "{linux-debs-*,installer-*}"
           merge-multiple: true
       - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends dpkg-dev apt-utils gnupg
       - name: Build
@@ -46,6 +47,7 @@ jobs:
           else
             mkdir dist
             cp "new/peersend_${version}_amd64.deb" "new/peersend_${version}_arm64.deb" dist/ || { echo "::error::태그가 engine/version.py의 버전과 다릅니다."; exit 1; }
+            cp PeerSend-Setup.exe PeerSend-macos-arm64.dmg PeerSend-macos-x64.dmg dist/
           fi
       - name: Checksums
         run: cd dist && sha256sum -- * >../SHA256SUMS && mv ../SHA256SUMS .
