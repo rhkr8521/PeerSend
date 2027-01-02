@@ -41,8 +41,8 @@ BrandingText "PeerSend ${VERSION}"
 !insertmacro MUI_LANGUAGE "Korean"
 SetFont /LANG=${LANG_KOREAN} "Malgun Gothic" 9
 
-LangString WelcomeText ${LANG_ENGLISH} "PeerSend sends files straight to computers and phones nearby or far away."
-LangString WelcomeText ${LANG_KOREAN} "가까이 있거나 멀리 있는 컴퓨터와 휴대폰으로$\r$\n파일을 바로 보냅니다."
+LangString WelcomeText ${LANG_ENGLISH} "PeerSend sends files straight to devices nearby or far away."
+LangString WelcomeText ${LANG_KOREAN} "가까이 있거나 멀리 있는 기기로$\r$\n파일을 바로 보냅니다."
 LangString FinishText ${LANG_ENGLISH} "PeerSend is installed."
 LangString FinishText ${LANG_KOREAN} "설치했습니다."
 LangString ShortcutText ${LANG_ENGLISH} "Create a desktop shortcut"
