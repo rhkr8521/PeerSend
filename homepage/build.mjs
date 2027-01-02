@@ -36,6 +36,9 @@ const shapes = {
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/>',
   download: '<path d="M12 4v11M7.500 11l4.500 4.500L16.500 11M5 20h14"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
+  cross: '<path d="M7 7l10 10M17 7L7 17"/>',
+  question: '<path d="M9 9.200a3 3 0 1 1 4.400 2.650c-.900.500-1.400 1.050-1.400 2.050M12 17.500h.01"/>',
 };
 const icon = (name, size = 20) => `<svg class="icon" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${shapes[name]}</svg>`;
 const apple = '<path fill="#1d1d1f" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.040.027-3.910 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.090 1.013 1.454 2.208 3.090 3.792 3.039 1.520-.065 2.090-.987 3.935-.987 1.831 0 2.350.987 3.960.948 1.637-.026 2.676-1.480 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.220-4.857-.026-3.040 2.480-4.494 2.597-4.559-1.429-2.090-3.623-2.324-4.390-2.376-2-.156-3.675 1.090-4.610 1.090zM15.530 3.830c.843-1.012 1.400-2.427 1.245-3.830-1.207.052-2.662.805-3.532 1.818-.780.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/>';
@@ -51,7 +54,7 @@ const badge = (name, orange) => `<span class="badge${orange ? " orange" : ""}">$
 const mobile = (os) => ["android", "ios"].includes(os);
 
 rmSync(dist, { recursive: true, force: true });
-const style = asset("style.css"), script = asset("page.js"), logo = asset("icon.png");
+const style = asset("style.css"), script = asset("page.js"), statusScript = asset("status.js"), logo = asset("icon.png");
 write("icon.png", read("icon.png"));
 write("version.json", read("version.json"));
 
@@ -60,8 +63,8 @@ for (const lang of ["ko", "en"]) {
   const to = (path) => `${path.split("#")[0]}?lang=${lang}${path.includes("#") ? `#${path.split("#")[1]}` : ""}`;
   const command = (line) => `<div class="command"><pre tabindex="0">${esc(line)}</pre><button type="button" class="button primary" data-copy="${esc(line)}" data-done="${t.copied}" hidden>${icon("copy")}<span aria-live="polite">${t.copy}</span></button></div>`;
 
-  const page = (name, path, title, body, description = t.description) => {
-    const links = `<a href="${to("/#download")}">${t.download}</a><a href="${to("/tunnel-server")}">${t.tunnel}</a><a href="${to("/notice")}">${t.notice}</a><a href="${path}?lang=${other}" lang="${other}" hreflang="${other}">${t.other}</a>`;
+  const page = (name, path, title, body, description = t.description, extra = "") => {
+    const links = `<a href="${to("/#download")}">${t.download}</a><a href="${to("/tunnel-server")}">${t.tunnel}</a><a href="${to("/status")}">${t.status}</a><a href="${to("/notice")}">${t.notice}</a><a href="${path}?lang=${other}" lang="${other}" hreflang="${other}">${t.other}</a>`;
     write(`${lang}/${name}.html`, `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -83,7 +86,7 @@ ${name === "404" ? "" : `<link rel="canonical" href="https://www.peersend.kro.kr
 <link rel="apple-touch-icon" href="${logo}">
 <link rel="stylesheet" href="${style}">
 <script src="${script}" defer></script>
-</head>
+${extra}</head>
 <body>
 <header class="wide top">
 <a class="brand" href="${to("/")}"><img class="logo" src="${logo}" width="38" height="38" alt="">PeerSend</a>
@@ -118,7 +121,19 @@ ${picture}</section>
 <div class="card line">${badge("lock")}<div><h3>${t.safe[0]}</h3><p>${t.safe[1]}</p></div></div></div></div></section>
 <section class="wide" id="download"><h2>${t.download}</h2><div class="card downloads">${each([false, true], (phone) => `<div class="${phone ? "phones" : "computers"}">${each(downloads.filter((item) => mobile(item.os) === phone), (item) => `
 <div class="system" data-system="${item.os}">${platform(item.os)}<div class="name"><b>${item.name}</b><small>${t.needs[item.os]}</small></div><div class="get">${get(item)}</div></div>`)}</div>`)}</div>
-<div class="card own"><div class="line">${badge("server")}<div class="grow"><h3>${t.own[0]}</h3><p>${t.own[1]} <a href="${to("/tunnel-server")}">${t.guide}</a></p></div><span class="tag" data-tunnel data-down="${t.down}" role="status" hidden>${t.up}</span></div>${command(install)}</div></section>`);
+<div class="card own"><div class="line">${badge("server")}<div class="grow"><h3>${t.own[0]}</h3><p>${t.own[1]} <a href="${to("/tunnel-server")}">${t.guide}</a></p></div><a class="tag" href="${to("/status")}" data-tunnel data-down="${t.down}" data-relay="${t.live.relayDown}" hidden>${t.up}</a></div>${command(install)}</div></section>`);
+
+  const s = t.live, stop = (shape, name, detail = "") => `<div class="stop">${icon(shape, 24)}<b>${name}</b>${detail}</div>`;
+  const chart = (name, kind) => `<div class="history"><div class="head"><b id="${kind}-name">${name}</b><span class="rate" data-rate="${kind}"></span></div><div class="plot" data-days="${kind}" role="img" aria-labelledby="${kind}-name"></div></div>`;
+  page("status", "/status", `${s.title} - PeerSend`, `<div data-status data-state="wait" data-text="${esc(JSON.stringify({ ...s, up: t.up, down: t.down }))}"><section class="wide now">
+<div class="state"><span class="sign">${icon("question", 34)}${icon("check", 34)}${icon("cross", 34)}</span><div role="status"><h1 data-title>${s.title}</h1><p data-when>${s.checking}</p></div></div>
+<div class="card route">${stop("pc", s.sender)}<i></i>${stop("server", s.tunnel, "<small data-ms></small>")}<i></i>${stop("phone", s.receiver)}</div>
+<div class="card nearby">${icon("wifi", 22)}<p>${s.nearby}</p></div></section>
+<section class="wide record" data-record hidden><div class="card"><div class="head"><h2>${s.days}</h2><ul class="key">${each(["good", "part", "bad", "none"], (kind) => `<li data-key="${kind}"><i class="${kind}"></i>${s[kind]}</li>`)}</ul></div>
+${chart(s.server, "server")}${chart(s.relay, "relay")}<div class="ends"><span data-first></span><span>${s.today}</span></div></div>
+<div class="pair"><div class="card"><div class="head"><h2>${s.speed}</h2><small>${s.day}</small></div><div class="speed"><div class="marks"><span data-top></span><span data-half></span><span>0</span></div><div class="plot" data-speed role="img" aria-label="${s.speed}"></div></div><div class="ends inset"><span>${s.ago24}</span><span>${s.ago12}</span><span>${s.now}</span></div></div>
+<div class="card"><div class="head"><h2>${s.uptime}</h2><small data-since></small></div><dl>${each(Object.entries(s.spans), ([days, name]) => `<div><dt>${name}</dt><dd data-uptime="${days}"></dd></div>`)}</dl></div></div>
+<div class="card"><h2>${s.events}</h2><ul class="events" data-events></ul><p class="empty" data-none>${s.noEvents}</p></div></section></div>`, s.title, `<script src="${statusScript}" defer></script>\n`);
 
   const guide = (name, title, steps, commands) => document(name, title, `${each(steps, ([title, lines, line], index) => `<section class="card step"><span class="number">${index + 1}</span><div class="grow"><h2>${title}</h2>${lines.length > 1 ? `<ul>${each(lines, (item) => `<li>${esc(item)}</li>`)}</ul>` : `<p>${esc(lines[0])}</p>`}${line ? command(line) : ""}</div></section>\n`)}<section class="card"><h2>${t.manage}</h2>${each(commands, ([title, line]) => `<div class="manage"><b>${title}</b>${command(line)}</div>`)}</section>`);
   guide("tunnel-server", t.own[0], t.steps, t.commands);
